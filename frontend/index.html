@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eff5f1">
+    <meta name="description" content="Seguimiento amable de sueño, hidratación y hábitos diarios.">
+    <title>Salud, sueño y hábitos</title>
+    <link rel="stylesheet" href="./assets/styles.css">
+    <script src="./config.js"></script>
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Inicio">
+        <span class="brand-mark" aria-hidden="true">s</span>
+        <span>día a día</span>
+      </a>
+      <span class="topbar-note">Un espacio para cuidarte a tu ritmo</span>
+      <button id="logout-button" class="button button-quiet hidden" type="button">Cerrar sesión</button>
+    </header>
+
+    <main class="page-shell">
+      <section class="notice" role="note">
+        <span aria-hidden="true">ⓘ</span>
+        <p>Esta app acompaña tu bienestar; no diagnostica, trata ni reemplaza a un profesional de la salud.</p>
+      </section>
+
+      <section id="auth-view" class="auth-layout">
+        <div class="welcome-copy">
+          <p class="eyebrow">BIENESTAR, SIN PERFECCIÓN</p>
+          <h1>Pequeños pasos,<br><em>un día a la vez.</em></h1>
+          <p>Registra cómo descansas y te sientes. Lo importante es observarte con amabilidad.</p>
+          <div class="soft-note"><span aria-hidden="true">✦</span> Un registro sencillo puede ayudarte a notar tus propios patrones.</div>
+        </div>
+        <section class="panel auth-panel" aria-labelledby="auth-title">
+          <div class="auth-tabs" role="tablist" aria-label="Acceso">
+            <button id="login-tab" class="tab active" type="button" role="tab" aria-selected="true">Iniciar sesión</button>
+            <button id="register-tab" class="tab" type="button" role="tab" aria-selected="false">Crear cuenta</button>
+          </div>
+          <h2 id="auth-title">Qué bueno verte</h2>
+          <p id="auth-subtitle" class="muted">Ingresa para continuar con tu registro.</p>
+          <form id="auth-form">
+            <label id="name-field" class="field hidden">
+              <span>Nombre</span>
+              <input name="name" autocomplete="name" maxlength="120">
+            </label>
+            <label class="field">
+              <span>Correo electrónico</span>
+              <input name="email" type="email" autocomplete="email" maxlength="190" required>
+            </label>
+            <label class="field">
+              <span>Contraseña</span>
+              <input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required>
+            </label>
+            <button id="auth-submit" class="button button-primary button-wide" type="submit">Iniciar sesión</button>
+            <p id="auth-message" class="message" aria-live="polite"></p>
+          </form>
+        </section>
+      </section>
+
+      <section id="app-view" class="hidden">
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow">TU ESPACIO PERSONAL</p>
+            <h1 id="greeting">Hola, qué bueno verte.</h1>
+            <p class="muted">Un registro honesto vale más que uno perfecto.</p>
+          </div>
+          <span id="today-label" class="date-pill"></span>
+        </div>
+        <nav class="section-tabs" aria-label="Secciones">
+          <button class="section-tab active" data-view="entries" type="button">Mi día</button>
+          <button class="section-tab" data-view="foods" type="button">Ideas de alimentos</button>
+          <button class="section-tab" data-view="help" type="button">Ayuda</button>
+        </nav>
+        <section id="entries-view" class="content-grid">
+          <article class="panel">
+            <p class="eyebrow">UNA PAUSA PARA TI</p>
+            <h2>¿Cómo fue tu día?</h2>
+            <p class="muted">Comparte solo lo que te resulte cómodo. Puedes registrar un día una sola vez.</p>
+            <form id="entry-form">
+              <label class="field">
+                <span>Fecha</span>
+                <input name="entryDate" type="date" required>
+              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span>Horas de sueño</span>
+                  <input name="sleepHours" type="number" min="0" max="24" step="0.5" placeholder="Ej. 7.5" required>
+                </label>
+                <label class="field">
+                  <span>Vasos de agua</span>
+                  <input name="waterGlasses" type="number" min="0" max="50" step="1" placeholder="Ej. 6" required>
+                </label>
+              </div>
+              <label class="field">
+                <span>¿Cómo te sentiste?</span>
+                <select name="mood">
+                  <option value="">Prefiero no decir</option>
+                  <option value="Muy bien">Muy bien</option>
+                  <option value="Bien">Bien</option>
+                  <option value="Tranquilo">Tranquilo</option>
+                  <option value="Cansado">Cansado</option>
+                  <option value="Estresado">Estresado</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Una nota para ti <small>(opcional)</small></span>
+                <textarea name="notes" rows="3" maxlength="1000" placeholder="¿Qué te gustaría recordar de hoy?"></textarea>
+              </label>
+              <button class="button button-primary button-wide" type="submit">Guardar mi día</button>
+              <p id="entry-message" class="message" aria-live="polite"></p>
+            </form>
+          </article>
+          <aside class="panel history-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">TU CAMINO</p>
+                <h2>Registros recientes</h2>
+              </div>
+              <span id="entry-count" class="count-pill">0</span>
+            </div>
+            <div id="feedback" class="feedback-card hidden" aria-live="polite"></div>
+            <div id="entries-list" class="entries-list"></div>
+            <p id="entries-empty" class="empty-state">Tus registros aparecerán aquí. Empieza por hoy, sin presiones.</p>
+          </aside>
+        </section>
+        <section id="foods-view" class="panel hidden">
+          <p class="eyebrow">INSPIRACIÓN, NO REGLAS</p>
+          <h2>Opciones para sumar variedad</h2>
+          <p class="muted">Explora el catálogo y elige lo que tenga sentido para ti. No hay alimentos “buenos” o “malos”.</p>
+          <div id="food-catalog" class="food-grid"></div>
+          <p id="food-message" class="message" aria-live="polite"></p>
+        </section>
+        <section id="help-view" class="panel help-panel hidden">
+          <p class="eyebrow">GUÍA RÁPIDA</p>
+          <h2>Empieza por lo que te sirva</h2>
+          <p class="muted">No hay que completar todo ni registrar todos los días. Este espacio es tuyo.</p>
+          <div class="help-grid">
+            <article class="help-card">
+              <span class="help-number">01</span>
+              <h3>Registra tu día</h3>
+              <p>En <strong>Mi día</strong>, elige la fecha, anota tus horas de sueño y vasos de agua. El ánimo y la nota son opcionales.</p>
+            </article>
+            <article class="help-card">
+              <span class="help-number">02</span>
+              <h3>Revisa con amabilidad</h3>
+              <p>Tu historial muestra tus registros. Si agregas el día de hoy, recibirás un mensaje orientativo sobre el descanso y la hidratación.</p>
+            </article>
+            <article class="help-card">
+              <span class="help-number">03</span>
+              <h3>Explora ideas</h3>
+              <p>En <strong>Ideas de alimentos</strong> encontrarás opciones agrupadas. Son sugerencias generales, no un plan alimentario.</p>
+            </article>
+          </div>
+          <div class="help-callout">
+            <h3>¿Cómo leer los mensajes de sueño?</h3>
+            <p>Menos de 6 horas muestra una invitación a priorizar descanso si puedes. Entre 7 y 9 horas ofrece un refuerzo amable. Es una regla sencilla: cada persona y cada día son distintos.</p>
+          </div>
+          <div class="help-callout help-callout-soft">
+            <h3>Tu cuenta y tus datos</h3>
+            <p>Cierra sesión desde la parte superior. Al eliminar la cuenta se borran también tus registros asociados y la acción no se puede deshacer.</p>
+          </div>
+          <div class="help-footer">
+            <span aria-hidden="true">ⓘ</span>
+            <p>La app no diagnostica, trata ni reemplaza a un profesional de la salud. Si tienes dudas sobre tu bienestar, consulta a un profesional.</p>
+          </div>
+          <button class="button button-primary" type="button" data-go-view="entries">Volver a mi día</button>
+        </section>
+        <div class="account-actions">
+          <button id="delete-account-button" class="text-button" type="button">Eliminar mi cuenta y mis datos</button>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">Hecho para acompañarte, no para exigirte.</footer>
+  </body>
+</html>
