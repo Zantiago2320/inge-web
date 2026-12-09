@@ -1,9 +1,10 @@
 package com.saludhabitos.repository;
 
-import com.saludhabitos.domain.UserAccount;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.Optional;
+import com.saludhabitos.domain.UserAccount;
 
 public interface UserAccountRepository extends JpaRepository<UserAccount, Long> {
     Optional<UserAccount> findByEmail(String email);

@@ -1,12 +1,13 @@
 package com.saludhabitos.config;
 
-import com.saludhabitos.domain.FoodOption;
-import com.saludhabitos.repository.FoodOptionRepository;
+import java.util.List;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.List;
+import com.saludhabitos.domain.FoodOption;
+import com.saludhabitos.repository.FoodOptionRepository;
 
 @Configuration
 public class CatalogSeeder {

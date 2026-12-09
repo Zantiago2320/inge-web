@@ -1,9 +1,10 @@
 package com.saludhabitos.repository;
 
-import com.saludhabitos.domain.FoodOption;
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
+import com.saludhabitos.domain.FoodOption;
 
 public interface FoodOptionRepository extends JpaRepository<FoodOption, Long> {
     List<FoodOption> findAllByOrderByFoodGroupAscNameAsc();

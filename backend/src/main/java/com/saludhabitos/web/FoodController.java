@@ -1,9 +1,10 @@
 package com.saludhabitos.web;
 
-import com.saludhabitos.repository.FoodOptionRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.saludhabitos.repository.FoodOptionRepository;
 
 @RestController
 @RequestMapping("/api/foods")
