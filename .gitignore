@@ -3,6 +3,10 @@
 *.class
 *.jar
 
+# Frontend
+/frontend/node_modules/
+/frontend/dist/
+
 # Local configuration and secrets
 .env
 .env.*

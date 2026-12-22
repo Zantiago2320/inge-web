@@ -5,7 +5,7 @@
 | Dato | Descripción |
 | ---- | ----------- |
 | Nombre | App Web de Salud, Sueño y Hábitos |
-| Tipo | Aplicación web con frontend estático y API REST |
+| Tipo | Aplicación web con frontend en React y API REST |
 | Estado | Base funcional inicial; algunas tablas y funcionalidades están reservadas para fases futuras |
 | Propósito | Registrar hábitos diarios y mostrar retroalimentación sencilla y amable |
 | Idioma inicial | Español |
@@ -72,13 +72,14 @@ backend/
     application-deploy.properties Preparación para despliegue
   src/test/java/                   Pruebas unitarias
 frontend/
-  index.html                       Vistas de acceso, registro y aplicación
-  config.js                        URL base de API
-  assets/styles.css                Diseño y breakpoints adaptables
-  src/api.js                       Cliente HTTP y token
-  src/auth.js                      Registro, login, logout y baja
-  src/entries.js                   Registros y catálogo
-  src/main.js                      Interacción de las vistas
+  index.html                       Página que carga la aplicación
+  vite.config.js                   Servidor de desarrollo, compilación y pruebas
+  src/main.jsx                     Entrada de React
+  src/style.css                    Colores y estilos base (Tailwind CSS)
+  src/reactApi.js                  Cliente HTTP y token
+  src/reactAuth.js                 Registro, login y baja
+  src/data.js                      Llamadas a la API
+  src/components/                  Pantallas y piezas reutilizables (ui/)
 docs/
   architecture.md                  Decisiones arquitectónicas
   documentacion-tecnica.md         Este documento
@@ -119,17 +120,15 @@ Las variables de entorno prevalecen sobre los valores por defecto de Spring. El 
 
 ### Configuración del frontend
 
-Editar `frontend/config.js`:
+La URL de la API es `http://localhost:8080` si no se indica otra. Para cambiarla, copiar `frontend/.env.example` como `frontend/.env.local` y editar:
 
-```js
-window.APP_CONFIG = {
-  apiBaseUrl: "http://localhost:8080"
-};
+```text
+VITE_API_URL=http://localhost:8080
 ```
 
-La URL debe corresponder al backend accesible desde el navegador. Para producción, servir la página por HTTPS y usar URL HTTPS de la API.
+El valor se lee al iniciar o compilar el frontend; después de cambiarlo hay que volver a ejecutar el comando.
 
-La URL base de frontend no es una variable de entorno: actualmente se ajusta en `frontend/config.js`.
+La URL debe corresponder al backend accesible desde el navegador. Para producción, servir la página por HTTPS y usar URL HTTPS de la API.
 
 ## 7. Modelo de datos
 
@@ -254,15 +253,16 @@ Validaciones: sueño entre 0 y 24 horas; agua entre 0 y 50 vasos; ánimo de hast
 
    En macOS/Linux, primero ejecuta `export JWT_SECRET="$(openssl rand -base64 32)"` y luego `./mvnw spring-boot:run`.
 
-4. En otra terminal, desde `frontend`:
+4. Instalar Node.js 22.12 o superior. En otra terminal, desde `frontend` (`npm.cmd install` solo la primera vez):
 
    ```powershell
-   python -m http.server 5500
+   npm.cmd install
+   npm.cmd run dev
    ```
 
-5. Abrir `http://localhost:5500`, crear una cuenta propia e iniciar sesión.
+5. Abrir `http://localhost:5173`, crear una cuenta propia e iniciar sesión.
 
-Para cambiar puerto/API se configuran `SERVER_PORT` y `frontend/config.js`. Workbench es una herramienta gráfica; la aplicación se conecta a MySQL por JDBC y no depende de Workbench instalado.
+Para cambiar puerto/API se configuran `SERVER_PORT` y `VITE_API_URL`. Workbench es una herramienta gráfica; la aplicación se conecta a MySQL por JDBC y no depende de Workbench instalado.
 
 ## 14. Pruebas y verificación
 

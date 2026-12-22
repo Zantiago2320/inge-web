@@ -1,6 +1,6 @@
 # App Web de Salud, Sueño y Hábitos
 
-Base inicial para desarrollo local por integrante. El backend usa Java 25, Spring Boot, MySQL, Spring Security con JWT/BCrypt y validación. Maven Wrapper fija Maven 3.10.2 para todos los integrantes. El frontend es HTML/CSS/JavaScript nativo, sin compilación ni dependencias, para poder cambiar la plantilla visual después sin acoplar la lógica.
+Base inicial para desarrollo local por integrante. El backend usa Java 25, Spring Boot, MySQL, Spring Security con JWT/BCrypt y validación. Maven Wrapper fija Maven 3.10.2 para todos los integrantes. El frontend usa React, Vite y Tailwind CSS.
 
 > Esta aplicación es una herramienta de seguimiento de bienestar. No diagnostica, trata ni reemplaza la orientación de un profesional de la salud.
 
@@ -8,7 +8,7 @@ Base inicial para desarrollo local por integrante. El backend usa Java 25, Sprin
 
 - JDK 25.
 - MySQL 8.0+ (Workbench es opcional; también puede usarse el cliente `mysql`).
-- Python 3 para servir el frontend estático, o cualquier servidor HTTP estático.
+- Node.js 22.12 o superior (incluye npm) para el frontend.
 - Conexión a Internet en la primera ejecución del Maven Wrapper para descargar Maven 3.10.2 y dependencias.
 
 ## Inicio local
@@ -28,21 +28,24 @@ Base inicial para desarrollo local por integrante. El backend usa Java 25, Sprin
    ```
 
    En macOS/Linux genera una clave local con `export JWT_SECRET="$(openssl rand -base64 32)"` y usa `./mvnw spring-boot:run`. El perfil `local` es el predeterminado. El backend escucha en `http://localhost:8080`; la comprobación pública está en `GET /api/health`.
-4. En otra terminal, sirve el frontend:
+4. En otra terminal, inicia el frontend. `npm.cmd install` solo hace falta la primera vez:
 
    ```powershell
    cd frontend
-   python -m http.server 5500
+   npm.cmd install
+   npm.cmd run dev
    ```
 
-   Abre `http://localhost:5500`. La URL base de la API se configura en `frontend/config.js`.
-5. Registra una cuenta desde la interfaz e inicia sesión. La vista Ayuda se abre primero e incluye una guía breve; usa las pestañas para ir a Mi día o al catálogo. La app almacena el JWT en `sessionStorage` y envía `Authorization: Bearer ...` a los endpoints protegidos.
+   Abre `http://localhost:5173`. En macOS/Linux usa `npm`. Si la API no está en `http://localhost:8080`, copia `frontend/.env.example` como `frontend/.env.local` y cambia `VITE_API_URL`.
+5. Registra una cuenta desde la interfaz e inicia sesión. Primero se abre Resumen; usa el menú para ir a las demás secciones. La app almacena el JWT en `sessionStorage` y envía `Authorization: Bearer ...` a los endpoints protegidos.
 
 No hay usuarios de demostración ni contraseñas precargados: registra una cuenta propia. Las opciones del catálogo se insertan de forma idempotente por el SQL y, como respaldo, por el seeder de Spring Boot.
 
 ## Pruebas
 
 Desde `backend`, ejecuta `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux). Las pruebas unitarias iniciales de `DailyEntryService` no requieren una conexión a MySQL. Para verificar flujos HTTP completos, inicia MySQL y la API y usa la interfaz local.
+
+Desde `frontend`, ejecuta `npm.cmd test` para las pruebas de la interfaz y `npm.cmd run build` para generar la versión de publicación en `frontend/dist`.
 
 ## API disponible
 
@@ -87,13 +90,14 @@ backend/
     application-local.properties
     application-deploy.properties
 frontend/
-  config.js
   index.html
-  assets/styles.css
-  src/api.js
-  src/auth.js
-  src/entries.js
-  src/main.js
+  vite.config.js
+  assets/images/logo.svg
+  src/main.jsx      # Entrada de React
+  src/style.css     # Colores y estilos base
+  src/reactApi.js   # Cliente HTTP y sesión
+  src/data.js       # Llamadas a la API
+  src/components/   # Pantallas y piezas reutilizables (ui/)
 ```
 
 El SQL deja listas tablas para perfil, grupos de alimentos y ejercicio. Su API y formularios serán una siguiente fase; la primera pantalla conectada implementa cuenta, registro diario básico y consulta del catálogo.

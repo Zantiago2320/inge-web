@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Salud y Hábitos</title>
+  <!-- Corazón -->
+  <path fill="#2f7d4f" d="M32 58C32 58 4 42 4 22.500C4 13 11.200 6 20 6C25 6 29.400 8.400 32 12.200C34.600 8.400 39 6 44 6C52.800 6 60 13 60 22.500C60 42 32 58 32 58Z"/>
+  <!-- Hoja y su nervio central -->
+  <path fill="#fff" d="M22 40C16.500 27 26 16.500 46 16C47.500 34 37 45 22 40Z"/>
+  <path fill="none" stroke="#2f7d4f" stroke-width="2.800" stroke-linecap="round" d="M18.500 45.500C24 36 30 29.500 38 24"/>
+</svg>

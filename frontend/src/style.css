@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/* Identidad visual de Salud y Hábitos. Cambiar un color aquí lo cambia en toda la aplicación. */
+@theme {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* Crema cálido: fondo general. Blanco marfil: tarjetas y superficies. */
+  --color-cream: #f7f2e7;
+  --color-ivory: #fffdf8;
+  --color-line: #e8e1d0;
+  --color-field: #7f9180;
+
+  /* Verde salvia: color principal. Los tonos 50 y 100 son los fondos secundarios. */
+  --color-sage-50: #f3f6ef;
+  --color-sage-100: #e4ecdf;
+  --color-sage-200: #cddcc6;
+  --color-sage-300: #b1c7a9;
+  --color-sage-400: #8fac88;
+  --color-sage-600: #577a59;
+
+  /* Verde bosque: botones principales, elementos destacados y títulos. */
+  --color-forest-700: #27573d;
+  --color-forest-800: #1f4631;
+  --color-forest-900: #173525;
+
+  --color-ink: #26352b;
+  --color-muted: #56655a;
+
+  /* Complementarios suaves: agua, avisos y errores. */
+  --color-lake-50: #e6f0f3;
+  --color-lake-700: #2f6379;
+  --color-honey-50: #fbf1dc;
+  --color-honey-700: #7a5510;
+  --color-clay-50: #fbeee8;
+  --color-clay-200: #e9c9bc;
+  --color-clay-700: #97432f;
+
+  /* Series de las gráficas: se distinguen también con daltonismo. */
+  --color-chart-sleep: #548c4f;
+  --color-chart-water: #3d8bbd;
+
+  --shadow-card: 0 1px 2px rgb(38 53 43 / .04), 0 12px 28px -18px rgb(38 53 43 / .22);
+}
+
+html {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+/* Con una ventana abierta, la página de atrás no se desplaza. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+button,
+summary {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--color-sage-400);
+  outline-offset: 2px;
+}
+
+/* Con letra menor de 16px, iPhone acerca la pantalla al tocar un campo. */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+::selection {
+  color: var(--color-forest-800);
+  background: var(--color-sage-200);
+}
