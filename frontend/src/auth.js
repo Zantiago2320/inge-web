@@ -1,4 +1,4 @@
-import { apiRequest, clearToken, setToken } from "./api.js";
+import { apiRequest, clearToken, setToken, setUser } from "./api.js";
 
 export async function authenticate(mode, formData) {
   const path = mode === "register" ? "/api/auth/register" : "/api/auth/login";
@@ -8,6 +8,7 @@ export async function authenticate(mode, formData) {
     body: formData
   });
   setToken(result.token);
+  setUser(result);
   return result;
 }
 

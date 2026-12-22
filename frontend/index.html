@@ -70,7 +70,10 @@
         </div>
         <nav class="section-tabs" aria-label="Secciones">
           <button class="section-tab active" data-view="entries" type="button">Mi día</button>
+          <button class="section-tab" data-view="exercises" type="button">Ejercicio</button>
+          <button class="section-tab" data-view="stats" type="button">Estadísticas</button>
           <button class="section-tab" data-view="foods" type="button">Ideas de alimentos</button>
+          <button class="section-tab" data-view="profile" type="button">Perfil</button>
           <button class="section-tab" data-view="help" type="button">Ayuda</button>
         </nav>
         <section id="entries-view" class="content-grid">
@@ -104,6 +107,15 @@
                   <option value="Estresado">Estresado</option>
                 </select>
               </label>
+              <details id="entry-foods" class="food-picker">
+                <summary>¿Qué alimentos comiste? <small>(opcional)</small> <span id="entry-foods-count" class="food-picker-count" aria-live="polite"></span></summary>
+                <p id="entry-foods-message" class="empty-state hidden" aria-live="polite"></p>
+                <div id="entry-foods-error" class="stats-error food-picker-error hidden" role="alert">
+                  <p id="entry-foods-error-text"></p>
+                  <button id="entry-foods-retry" class="button button-quiet" type="button">Intentar de nuevo</button>
+                </div>
+                <div id="entry-foods-options"></div>
+              </details>
               <label class="field">
                 <span>Una nota para ti <small>(opcional)</small></span>
                 <textarea name="notes" rows="3" maxlength="1000" placeholder="¿Qué te gustaría recordar de hoy?"></textarea>
@@ -125,12 +137,249 @@
             <p id="entries-empty" class="empty-state">Tus registros aparecerán aquí. Empieza por hoy, sin presiones.</p>
           </aside>
         </section>
+        <section id="exercises-view" class="content-grid hidden">
+          <article class="panel">
+            <p class="eyebrow">MOVIMIENTO A TU MANERA</p>
+            <h2 id="exercise-form-title" tabindex="-1">¿Qué actividad hiciste?</h2>
+            <p class="muted">Registra el movimiento que hayas hecho, a tu ritmo. Puedes guardar varias sesiones en un mismo día.</p>
+            <form id="exercise-form">
+              <div class="form-row">
+                <label class="field">
+                  <span>Fecha</span>
+                  <input name="sessionDate" type="date" required>
+                </label>
+                <label class="field">
+                  <span>Tipo de actividad</span>
+                  <select name="activityType" required>
+                    <option value="">Elige una</option>
+                    <option value="CARDIO">Cardio</option>
+                    <option value="YOGA_PILATES">Yoga o pilates</option>
+                    <option value="PESAS">Pesas (fuerza)</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Nombre de la actividad</span>
+                <input name="activityName" maxlength="120" placeholder="Ej. Caminata en el parque" required>
+              </label>
+              <div class="form-row">
+                <label class="field">
+                  <span>Duración en minutos <small id="duration-optional" class="hidden">(opcional)</small></span>
+                  <input name="durationMinutes" type="number" min="1" step="1" placeholder="Ej. 30" required>
+                </label>
+                <label class="field">
+                  <span>Intensidad</span>
+                  <select name="intensity" required>
+                    <option value="">Elige una</option>
+                    <option value="BAJA">Baja</option>
+                    <option value="MEDIA">Media</option>
+                    <option value="ALTA">Alta</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset id="strength-fields" class="strength-fields hidden" disabled>
+                <legend>Ejercicios de fuerza</legend>
+                <p class="stats-note">Si no usaste peso, escribe 0.</p>
+                <div id="strength-rows" class="strength-rows"></div>
+                <button id="strength-add" class="button button-quiet" type="button">Agregar otro ejercicio</button>
+              </fieldset>
+              <label class="field">
+                <span>Una nota para ti <small>(opcional)</small></span>
+                <textarea name="notes" rows="3" maxlength="500" placeholder="¿Cómo te sentiste al moverte?"></textarea>
+              </label>
+              <button id="exercise-submit" class="button button-primary button-wide" type="submit">Guardar sesión</button>
+              <button id="exercise-cancel" class="button button-quiet button-wide hidden" type="button">Cancelar edición</button>
+              <p id="exercise-message" class="message" aria-live="polite"></p>
+            </form>
+            <template id="strength-row-template">
+              <div class="strength-row" role="group">
+                <div class="strength-row-heading">
+                  <p class="strength-title"></p>
+                  <button class="text-button strength-remove" type="button">Quitar</button>
+                </div>
+                <label class="field">
+                  <span>Nombre del ejercicio</span>
+                  <input data-field="exerciseName" maxlength="120" placeholder="Ej. Sentadilla" required>
+                </label>
+                <div class="strength-numbers">
+                  <label class="field">
+                    <span>Series</span>
+                    <input data-field="sets" type="number" min="1" step="1" placeholder="3" required>
+                  </label>
+                  <label class="field">
+                    <span>Repeticiones</span>
+                    <input data-field="repetitions" type="number" min="1" step="1" placeholder="10" required>
+                  </label>
+                  <label class="field">
+                    <span>Peso (kg)</span>
+                    <input data-field="weightKg" type="number" min="0" max="9999.99" step="0.01" placeholder="20" required>
+                  </label>
+                </div>
+              </div>
+            </template>
+          </article>
+          <aside class="panel history-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">TU MOVIMIENTO</p>
+                <h2>Sesiones registradas</h2>
+              </div>
+              <span id="exercise-count" class="count-pill">0</span>
+            </div>
+            <div id="exercise-error" class="stats-error exercise-error hidden" role="alert">
+              <p id="exercise-error-text"></p>
+              <button id="exercise-retry" class="button button-quiet" type="button">Intentar de nuevo</button>
+            </div>
+            <p id="exercise-list-message" class="message exercise-list-message hidden" aria-live="polite" tabindex="-1"></p>
+            <div id="exercise-list" class="entries-list"></div>
+            <p id="exercise-empty" class="empty-state hidden">Tus sesiones aparecerán aquí. Cualquier movimiento cuenta.</p>
+          </aside>
+        </section>
+        <section id="stats-view" class="stats-view hidden">
+          <article class="panel">
+            <p class="eyebrow">TU CONSTANCIA</p>
+            <h2>Tus rachas</h2>
+            <div class="stat-grid stat-grid-streaks">
+              <div class="stat-tile stat-tile-main">
+                <p class="stat-label">Racha de registro actual</p>
+                <p id="streak-current" class="stat-value">—</p>
+                <p class="stat-detail">Días seguidos con registro</p>
+              </div>
+              <div class="stat-tile">
+                <p class="stat-label">Tu racha más larga</p>
+                <p id="streak-best" class="stat-value">—</p>
+                <p class="stat-detail">Días seguidos con registro</p>
+              </div>
+              <div class="stat-tile">
+                <p class="stat-label">Racha de descanso</p>
+                <p id="streak-sleep" class="stat-value">—</p>
+                <p class="stat-detail">Noches seguidas de 7 a 9 horas</p>
+              </div>
+            </div>
+            <p id="streak-note" class="stats-note"></p>
+          </article>
+          <div class="stats-toolbar">
+            <div class="period-switch" role="group" aria-label="Período de las estadísticas">
+              <button class="period-button active" data-period="WEEK" type="button" aria-pressed="true">Semana</button>
+              <button class="period-button" data-period="MONTH" type="button" aria-pressed="false">Mes</button>
+            </div>
+          </div>
+          <div id="stats-error" class="panel stats-error hidden" role="alert">
+            <p id="stats-error-text"></p>
+            <button id="stats-retry" class="button button-quiet" type="button">Intentar de nuevo</button>
+          </div>
+          <div id="stats-results" class="stats-results hidden">
+            <article class="panel">
+              <p class="eyebrow">TU RESUMEN</p>
+              <h2>Una mirada al período</h2>
+              <p id="stats-range" class="stats-note"></p>
+              <div class="stat-grid">
+                <div class="stat-tile">
+                  <p class="stat-label">Días registrados</p>
+                  <p id="stat-days" class="stat-value"></p>
+                </div>
+                <div class="stat-tile">
+                  <p class="stat-label">Sueño promedio</p>
+                  <p id="stat-sleep" class="stat-value"></p>
+                </div>
+                <div class="stat-tile">
+                  <p class="stat-label">Agua promedio</p>
+                  <p id="stat-water" class="stat-value"></p>
+                </div>
+                <div class="stat-tile">
+                  <p class="stat-label">Sesiones de ejercicio</p>
+                  <p id="stat-exercise" class="stat-value"></p>
+                </div>
+              </div>
+              <p id="stats-empty" class="empty-state hidden">Aún no hay registros en este período. Cuando guardes un día en Mi día, verás aquí tus gráficas.</p>
+            </article>
+            <div id="stats-details" class="stats-results">
+              <div class="chart-grid-layout">
+                <article class="panel">
+                  <h2>Horas de sueño</h2>
+                  <p class="stats-note"><span class="band-key" aria-hidden="true"></span>La franja clara marca de 7 a 9 horas, solo como referencia.</p>
+                  <div id="sleep-chart" class="chart"></div>
+                </article>
+                <article class="panel">
+                  <h2>Vasos de agua</h2>
+                  <p class="stats-note">Lo que registraste cada día, sin una meta fija.</p>
+                  <div id="water-chart" class="chart"></div>
+                </article>
+              </div>
+              <article class="panel">
+                <h2>Cómo te sentiste</h2>
+                <ul id="mood-list" class="mood-list"></ul>
+                <p id="mood-note" class="stats-note"></p>
+              </article>
+              <details class="panel stats-table-panel">
+                <summary>Ver los datos en una tabla</summary>
+                <table class="stats-table">
+                  <thead><tr><th scope="col">Día</th><th scope="col">Sueño</th><th scope="col">Agua</th></tr></thead>
+                  <tbody id="stats-table-body"></tbody>
+                </table>
+              </details>
+            </div>
+          </div>
+        </section>
         <section id="foods-view" class="panel hidden">
           <p class="eyebrow">INSPIRACIÓN, NO REGLAS</p>
           <h2>Opciones para sumar variedad</h2>
           <p class="muted">Explora el catálogo y elige lo que tenga sentido para ti. No hay alimentos “buenos” o “malos”.</p>
+          <p id="food-message" class="empty-state hidden" aria-live="polite"></p>
+          <div id="food-error" class="stats-error hidden" role="alert">
+            <p id="food-error-text"></p>
+            <button id="food-retry" class="button button-quiet" type="button">Intentar de nuevo</button>
+          </div>
           <div id="food-catalog" class="food-grid"></div>
-          <p id="food-message" class="message" aria-live="polite"></p>
+        </section>
+        <section id="profile-view" class="hidden">
+          <div id="profile-error" class="panel stats-error hidden" role="alert">
+            <p id="profile-error-text"></p>
+            <button id="profile-retry" class="button button-quiet" type="button">Intentar de nuevo</button>
+          </div>
+          <div id="profile-content" class="content-grid hidden">
+            <article class="panel">
+              <p class="eyebrow">TU INFORMACIÓN</p>
+              <h2>Tu perfil</h2>
+              <table class="stats-table profile-table">
+                <tbody>
+                  <tr><th scope="row">Nombre</th><td id="profile-name"></td></tr>
+                  <tr><th scope="row">Correo electrónico</th><td id="profile-email"></td></tr>
+                  <tr><th scope="row">Peso</th><td id="profile-weight"></td></tr>
+                  <tr><th scope="row">Estatura</th><td id="profile-height"></td></tr>
+                  <tr><th scope="row">Nivel de actividad</th><td id="profile-activity"></td></tr>
+                </tbody>
+              </table>
+            </article>
+            <article class="panel">
+              <p class="eyebrow">A TU MANERA</p>
+              <h2>Editar mis datos</h2>
+              <p class="muted">Todos son opcionales. Si dejas un campo vacío, ese dato quedará sin indicar.</p>
+              <form id="profile-form">
+                <div class="form-row">
+                  <label class="field">
+                    <span>Peso en kg</span>
+                    <input name="weightKg" type="number" min="20" max="400" step="0.01" placeholder="Entre 20 y 400">
+                  </label>
+                  <label class="field">
+                    <span>Estatura en cm</span>
+                    <input name="heightCm" type="number" min="50" max="260" step="0.01" placeholder="Entre 50 y 260">
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Nivel de actividad</span>
+                  <select name="activityLevel">
+                    <option value="">Prefiero no decir</option>
+                    <option value="SEDENTARIO">Sedentario</option>
+                    <option value="MODERADO">Moderado</option>
+                    <option value="ACTIVO">Activo</option>
+                  </select>
+                </label>
+                <button id="profile-submit" class="button button-primary button-wide" type="submit">Guardar perfil</button>
+                <p id="profile-message" class="message" aria-live="polite"></p>
+              </form>
+            </article>
+          </div>
         </section>
         <section id="help-view" class="panel help-panel hidden">
           <p class="eyebrow">GUÍA RÁPIDA</p>
@@ -140,7 +389,7 @@
             <article class="help-card">
               <span class="help-number">01</span>
               <h3>Registra tu día</h3>
-              <p>En <strong>Mi día</strong>, elige la fecha, anota tus horas de sueño y vasos de agua. El ánimo y la nota son opcionales.</p>
+              <p>En <strong>Mi día</strong>, elige la fecha, anota tus horas de sueño y vasos de agua. El ánimo, los alimentos y la nota son opcionales.</p>
             </article>
             <article class="help-card">
               <span class="help-number">02</span>
@@ -156,6 +405,14 @@
           <div class="help-callout">
             <h3>¿Cómo leer los mensajes de sueño?</h3>
             <p>Menos de 6 horas muestra una invitación a priorizar descanso si puedes. Entre 7 y 9 horas ofrece un refuerzo amable. Es una regla sencilla: cada persona y cada día son distintos.</p>
+          </div>
+          <div class="help-callout">
+            <h3>¿Cómo registrar tu ejercicio?</h3>
+            <p>En <strong>Ejercicio</strong>, elige el tipo de actividad. Para cardio, yoga o pilates anota la duración. Para pesas, agrega cada ejercicio con sus series, repeticiones y peso. Después puedes editar o eliminar cualquier sesión.</p>
+          </div>
+          <div class="help-callout">
+            <h3>¿Cómo leer tus estadísticas?</h3>
+            <p>En <strong>Estadísticas</strong> puedes ver tus últimos 7 o 30 días. La racha de registro cuenta los días seguidos que guardaste; la de descanso, las noches seguidas de 7 a 9 horas. Si hoy aún no registras, tus rachas se cuentan hasta ayer.</p>
           </div>
           <div class="help-callout help-callout-soft">
             <h3>Tu cuenta y tus datos</h3>
