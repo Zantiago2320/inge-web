@@ -1,8 +1,20 @@
 # App Web de Salud, Sueño y Hábitos
 
-Base inicial para desarrollo local por integrante. El backend usa Java 25, Spring Boot, MySQL, Spring Security con JWT/BCrypt y validación. Maven Wrapper fija Maven 3.10.2 para todos los integrantes. El frontend usa React, Vite y Tailwind CSS.
+Aplicación web para registrar sueño, agua, ánimo, alimentos y ejercicio, y ver estadísticas personales. El backend usa Java 25, Spring Boot, MySQL, Spring Security con JWT/BCrypt y validación. Maven Wrapper fija Maven 3.10.2 para todos los integrantes. El frontend usa React, Vite y Tailwind CSS, y se adapta a celular, tableta y computador.
 
 > Esta aplicación es una herramienta de seguimiento de bienestar. No diagnostica, trata ni reemplaza la orientación de un profesional de la salud.
+
+## Funciones
+
+- **Cuenta:** crear cuenta, iniciar y cerrar sesión, y eliminar la cuenta con sus datos.
+- **Resumen:** promedios de la semana, últimos siete días y registros recientes.
+- **Mi día:** crear y editar un registro por fecha con sueño, agua, ánimo, nota y alimentos.
+- **Historial:** todos los registros con su detalle.
+- **Ejercicio:** crear, editar y eliminar sesiones de cardio, yoga o pilates y pesas.
+- **Estadísticas:** gráficas de sueño y agua, promedios, rachas y ánimo por semana o mes.
+- **Alimentos:** catálogo por grupos.
+- **Perfil:** peso, estatura y nivel de actividad, todos opcionales.
+- **Ayuda:** guía de uso de cada sección.
 
 ## Requisitos
 
@@ -43,7 +55,7 @@ No hay usuarios de demostración ni contraseñas precargados: registra una cuent
 
 ## Pruebas
 
-Desde `backend`, ejecuta `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux). Las pruebas unitarias iniciales de `DailyEntryService` no requieren una conexión a MySQL. Para verificar flujos HTTP completos, inicia MySQL y la API y usa la interfaz local.
+Desde `backend`, ejecuta `.\mvnw.cmd test` en Windows (`./mvnw test` en macOS/Linux). Las pruebas unitarias cubren registros diarios, ejercicio, resumen y reglas de bienestar, y no requieren una conexión a MySQL. Para verificar flujos HTTP completos, inicia MySQL y la API y usa la interfaz local.
 
 Desde `frontend`, ejecuta `npm.cmd test` para las pruebas de la interfaz y `npm.cmd run build` para generar la versión de publicación en `frontend/dist`.
 
@@ -57,9 +69,18 @@ Desde `frontend`, ejecuta `npm.cmd test` para las pruebas de la interfaz y `npm.
 | DELETE | `/api/auth/me` | JWT | Borrar cuenta y registros asociados |
 | GET | `/api/foods` | JWT | Consultar catálogo |
 | GET | `/api/entries` | JWT | Consultar registros del usuario autenticado |
-| POST | `/api/entries` | JWT | Registrar sueño, agua, ánimo y notas |
+| POST | `/api/entries` | JWT | Registrar sueño, agua, ánimo, notas y alimentos |
+| PUT | `/api/entries/{id}` | JWT | Editar un registro propio |
+| GET | `/api/profile` | JWT | Consultar el perfil |
+| PUT | `/api/profile` | JWT | Guardar peso, estatura y nivel de actividad |
+| GET | `/api/exercises` | JWT | Consultar sesiones de ejercicio |
+| POST | `/api/exercises` | JWT | Registrar una sesión |
+| PUT | `/api/exercises/{id}` | JWT | Editar una sesión propia |
+| DELETE | `/api/exercises/{id}` | JWT | Eliminar una sesión propia |
+| GET | `/api/summary?period=WEEK` | JWT | Promedios, racha y datos por día; `WEEK` (7 días) o `MONTH` (30 días) |
+| GET | `/api/suggestions` | JWT | Grupos de alimentos faltantes y avisos de descanso; la interfaz todavía no lo usa |
 
-Cada consulta de registros usa el usuario autenticado por JWT; no acepta un ID de usuario enviado por el cliente. Se permite un registro diario por usuario y fecha.
+Cada consulta usa el usuario autenticado por JWT; no acepta un ID de usuario enviado por el cliente. Se permite un registro diario por usuario y fecha.
 
 ## Perfiles y configuración
 
@@ -100,15 +121,16 @@ frontend/
   src/components/   # Pantallas y piezas reutilizables (ui/)
 ```
 
-El SQL deja listas tablas para perfil, grupos de alimentos y ejercicio. Su API y formularios serán una siguiente fase; la primera pantalla conectada implementa cuenta, registro diario básico y consulta del catálogo.
+Los archivos de la versión anterior del frontend, sin React, siguen en el repositorio pero la aplicación no los usa: `config.js`, `assets/styles.css` y, en `src`, `api.js`, `auth.js`, `charts.js`, `dates.js`, `entries.js`, `exercises.js`, `main.js`, `profile.js` y `stats.js`.
 
 Para responsabilidades, modelo y contratos por capa, consulta [`docs/architecture.md`](./docs/architecture.md). El documento técnico completo —incluidas variables, endpoints, modelo de datos e historias de usuario— está en [`docs/documentacion-tecnica.md`](./docs/documentacion-tecnica.md).
 
 ## Siguientes fases sugeridas
 
-1. Añadir pruebas de controlador/API, perfiles personales, grupos alimentarios consumidos y sugerencias de balance.
-2. Completar ejercicios con detalles de fuerza/cardio/yoga, historial y reglas de descanso.
-3. Agregar análisis semanal/mensual y gestión de cuenta con confirmación y reautenticación.
-4. Integrar opcionalmente chat con IA detrás de un módulo aislado; el flujo esencial no dependerá de él.
+1. Mostrar en la interfaz las sugerencias de alimentos y de descanso que ya calcula la API.
+2. Permitir eliminar registros diarios; hoy la API solo permite crearlos y editarlos.
+3. Añadir pruebas de controladores/API y de integración con MySQL.
+4. Pedir la contraseña de nuevo antes de eliminar la cuenta.
+5. Integrar opcionalmente chat con IA detrás de un módulo aislado; el flujo esencial no dependerá de él.
 
 La eliminación de cuenta está implementada; requiere confirmación en la interfaz y borra en cascada los datos relacionales asociados en MySQL.

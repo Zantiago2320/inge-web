@@ -6,7 +6,7 @@
 | ---- | ----------- |
 | Nombre | App Web de Salud, Sueño y Hábitos |
 | Tipo | Aplicación web con frontend en React y API REST |
-| Estado | Base funcional inicial; algunas tablas y funcionalidades están reservadas para fases futuras |
+| Estado | Funcional en entorno local; las mejoras pendientes están en la sección 15 |
 | Propósito | Registrar hábitos diarios y mostrar retroalimentación sencilla y amable |
 | Idioma inicial | Español |
 | Audiencia | Integrantes que desarrollan y prueban el proyecto localmente |
@@ -20,30 +20,34 @@
 - Registro de cuenta e inicio de sesión con correo y contraseña.
 - Contraseñas almacenadas como hash BCrypt.
 - Autenticación stateless mediante JWT Bearer.
-- Registro de un día por usuario y fecha: sueño, vasos de agua, ánimo y nota opcional.
+- Registro de un día por usuario y fecha: sueño, vasos de agua, ánimo, nota y alimentos consumidos. Los registros se pueden editar.
 - Consulta del historial del usuario autenticado.
-- Mensaje orientativo si el registro del día tiene menos de 6 horas o entre 7 y 9 horas de sueño.
+- Mensaje orientativo según el registro de hoy: descanso si hay menos de 6 horas o entre 7 y 9 horas de sueño; hidratación en los demás casos.
 - Consulta de opciones de alimentos agrupadas por catálogo.
-- Vista de ayuda posterior al inicio de sesión.
+- Sesiones de ejercicio (cardio, yoga o pilates y pesas), con creación, edición y eliminación. Las de pesas incluyen series, repeticiones y peso.
+- Perfil editable con peso, estatura y nivel de actividad, todos opcionales.
+- Estadísticas de 7 o 30 días: gráficas de sueño y agua, promedios, sesiones de ejercicio, ánimo y rachas.
+- Resumen de la semana y vista de ayuda.
+- Interfaz adaptable a celular, tableta y computador.
 - Eliminación de cuenta, con borrado relacional en cascada.
 - Perfiles locales y de despliegue separados; CORS configurable por variables.
 
-### Preparado, pero todavía no funcional en la interfaz/API
+### Disponible en la API, pero todavía no en la interfaz
 
-- Perfil editable con peso, altura y nivel de actividad.
-- Registro de grupos de alimentos consumidos y sugerencias de balance por grupo faltante.
-- Registro de ejercicios; tablas SQL reservadas para sesiones y detalle de fuerza.
-- Gráficas semanales/mensuales y cálculo de rachas.
-- Reglas de carga acumulada, intensidad y descanso.
+- Sugerencias de alimentos por grupo faltante y aviso de descanso activo tras dos días seguidos de intensidad alta (`GET /api/suggestions`).
+
+### No implementado
+
+- Eliminación de registros diarios.
 - Chat opcional con IA.
-
-Las tablas SQL para perfil, alimentos vinculados al día y ejercicio son una base de esquema; no deben interpretarse como funciones ya expuestas por la API.
 
 ## 3. Stack tecnológico
 
 | Capa | Tecnología | Uso |
 | ---- | ---------- | --- |
-| Frontend | HTML5, CSS3, JavaScript ES modules | Interfaz responsiva sin compilación ni dependencias de Node |
+| Frontend | React 19, JavaScript | Interfaz por componentes |
+| Estilos | Tailwind CSS 4 | Diseño adaptable y colores de la aplicación |
+| Herramientas del frontend | Vite 8, Vitest, Testing Library | Servidor de desarrollo, compilación y pruebas |
 | Backend | Java 25, Spring Boot 3.4.4 | API HTTP y lógica de aplicación |
 | API | Spring Web, Bean Validation | Controladores REST y validación de entradas |
 | Persistencia | Spring Data JPA, Hibernate | Entidades y repositorios |
@@ -61,10 +65,10 @@ backend/
   .mvn/wrapper/                    Versión Maven fijada
   src/main/java/com/saludhabitos/
     config/                        Spring Security, CORS y catálogo
-    domain/                        UserAccount, DailyEntry, FoodOption
+    domain/                        Entidades de cuenta, perfil, registros, alimentos y ejercicio
     repository/                    Repositorios Spring Data
     security/                      Filtro JWT y servicio de tokens
-    service/                       AuthService y DailyEntryService
+    service/                       Cuenta, registros, ejercicio, perfil, resumen y reglas de bienestar
     web/                           Controladores REST y DTOs
   src/main/resources/
     application.properties         Configuración común y perfil predeterminado
@@ -92,7 +96,10 @@ docs/
 - **`repository`**: consulta y persiste datos mediante Spring Data.
 - **`domain`**: entidades JPA y relaciones.
 - **`security`**: emite/verifica JWT y establece el principal de la solicitud.
-- **Frontend `src`**: mantiene separadas llamadas API, autenticación e interacción de vistas; el estilo puede reemplazarse sin cambiar los servicios HTTP.
+- **Frontend `src`**: separa las llamadas a la API (`reactApi.js`, `reactAuth.js`, `data.js`), los cálculos (`utils.js`, `statsUtils.js`) y las pantallas (`components/`).
+- **Frontend `src/components/ui`**: botones, tarjetas, campos, iconos y mensajes que comparten todas las pantallas.
+
+Los archivos de la versión anterior del frontend, sin React, siguen en el repositorio pero la aplicación no los usa: `config.js`, `assets/styles.css` y, en `src`, `api.js`, `auth.js`, `charts.js`, `dates.js`, `entries.js`, `exercises.js`, `main.js`, `profile.js` y `stats.js`.
 
 ## 5. Perfiles de ejecución
 
@@ -115,8 +122,11 @@ Las variables de entorno prevalecen sobre los valores por defecto de Spring. El 
 | `DB_PASSWORD` | Opcional; vacío si la cuenta local no tiene clave | Obligatoria | Contraseña MySQL; nunca versionarla |
 | `JWT_SECRET` | Obligatoria; genera una clave aleatoria de desarrollo para cada equipo | Obligatoria | Secreto HMAC privado para firmar tokens; al menos 32 bytes |
 | `JWT_EXPIRATION_MINUTES` | Opcional; `720` | Opcional; `720` | Duración del JWT en minutos |
+| `APP_TIME_ZONE` | Opcional; `America/Bogota` | Opcional; `America/Bogota` | Zona horaria con la que el backend determina qué día es hoy |
 | `APP_CORS_ALLOWED_ORIGINS` | Opcional; localhost puertos `5500` y `5173` | Obligatoria | Lista separada por comas de orígenes frontend permitidos |
 | `SPRING_PROFILES_ACTIVE` | No necesario; `local` es el predeterminado | `deploy` | Perfil de configuración que se activa |
+
+Para desarrollo local no hace falta definir `APP_CORS_ALLOWED_ORIGINS`. El valor de ejemplo de `backend/.env.example` solo incluye el puerto `5500`; si se define la variable, hay que agregar `http://localhost:5173` para que el frontend pueda conectarse.
 
 ### Configuración del frontend
 
@@ -139,10 +149,10 @@ El script [`database/initial-schema.sql`](../database/initial-schema.sql) crea l
 | `users` | Nombre, correo único, hash de contraseña y fecha de creación | Implementado con JPA/API |
 | `daily_entries` | Una entrada por usuario y fecha: sueño, vasos de agua, ánimo y notas | Implementado con JPA/API |
 | `food_options` | Catálogo de opciones agrupadas | Implementado con JPA/API |
-| `user_profiles` | Peso, altura y nivel de actividad | Tabla reservada; falta entidad y API |
-| `daily_entry_foods` | Alimentos/opciones asociados a un registro diario | Tabla reservada; falta entidad y API |
-| `exercise_sessions` | Actividad, fecha, duración, intensidad y notas | Tabla reservada; falta entidad y API |
-| `strength_exercises` | Ejercicio de fuerza, series, repeticiones y peso | Tabla reservada; falta entidad y API |
+| `user_profiles` | Peso, estatura y nivel de actividad | Implementado con JPA/API |
+| `daily_entry_foods` | Alimentos asociados a un registro diario | Implementado con JPA/API |
+| `exercise_sessions` | Actividad, fecha, duración, intensidad y notas | Implementado con JPA/API |
+| `strength_exercises` | Ejercicio de fuerza, series, repeticiones y peso | Implementado con JPA/API |
 
 Las claves foráneas de datos personales usan `ON DELETE CASCADE`. La asociación de catálogo impide borrar opciones todavía vinculadas (`ON DELETE RESTRICT`). El catálogo se siembra con opciones de ejemplo; no se crean usuarios ni contraseñas de demostración.
 
@@ -159,8 +169,17 @@ Base local: `http://localhost:8080`.
 | `GET` | `/api/foods` | JWT | Catálogo ordenado por grupo y nombre |
 | `GET` | `/api/entries` | JWT | Registros del principal autenticado, más recientes primero |
 | `POST` | `/api/entries` | JWT | Guarda una entrada diaria; HTTP 201 |
+| `PUT` | `/api/entries/{id}` | JWT | Reemplaza los datos de una entrada propia |
+| `GET` | `/api/profile` | JWT | Perfil del usuario; los campos sin indicar son `null` |
+| `PUT` | `/api/profile` | JWT | Reemplaza peso, estatura y nivel de actividad |
+| `GET` | `/api/exercises` | JWT | Sesiones del usuario, más recientes primero |
+| `POST` | `/api/exercises` | JWT | Guarda una sesión; HTTP 201 |
+| `PUT` | `/api/exercises/{id}` | JWT | Reemplaza los datos de una sesión propia |
+| `DELETE` | `/api/exercises/{id}` | JWT | Elimina una sesión propia; HTTP 204 |
+| `GET` | `/api/summary?period=WEEK` | JWT | Días registrados, promedios, sesiones, racha de descanso y datos por día. `WEEK` son 7 días y `MONTH`, 30 |
+| `GET` | `/api/suggestions?date=2026-12-09` | JWT | Grupos faltantes con alimentos sugeridos, aviso de sueño y de descanso activo. `date` es opcional |
 
-Ejemplo de registro:
+Ejemplo de registro diario:
 
 ```json
 {
@@ -168,11 +187,34 @@ Ejemplo de registro:
   "sleepHours": 7.5,
   "waterGlasses": 6,
   "mood": "Bien",
-  "notes": "Salí a caminar después del trabajo."
+  "notes": "Salí a caminar después del trabajo.",
+  "foodIds": [1, 5]
 }
 ```
 
-Validaciones: sueño entre 0 y 24 horas; agua entre 0 y 50 vasos; ánimo de hasta 30 caracteres; nota de hasta 1000 caracteres. Se admite una entrada por usuario y fecha. Un duplicado devuelve HTTP 409. El frontend transmite el JWT en `Authorization: Bearer <token>`.
+Ejemplo de sesión de pesas:
+
+```json
+{
+  "sessionDate": "2026-12-09",
+  "activityType": "PESAS",
+  "activityName": "Rutina de piernas",
+  "durationMinutes": null,
+  "intensity": "MEDIA",
+  "notes": null,
+  "strengthExercises": [
+    { "exerciseName": "Sentadilla", "sets": 3, "repetitions": 10, "weightKg": 20 }
+  ]
+}
+```
+
+Validaciones:
+
+- **Registro diario:** sueño entre 0 y 24 horas; agua entre 0 y 50 vasos; ánimo de hasta 30 caracteres; nota de hasta 1000 caracteres; hasta 50 alimentos del catálogo. Se admite una entrada por usuario y fecha; un duplicado devuelve HTTP 409.
+- **Ejercicio:** tipo `CARDIO`, `YOGA_PILATES` o `PESAS`; intensidad `BAJA`, `MEDIA` o `ALTA`; nombre de hasta 120 caracteres y nota de hasta 500. Cardio y yoga o pilates requieren una duración de 1 minuto o más. Pesas requiere entre 1 y 30 ejercicios con nombre, series y repeticiones desde 1, y peso entre 0 y 9999.99 kg.
+- **Perfil:** peso entre 20 y 400 kg; estatura entre 50 y 260 cm; nivel `SEDENTARIO`, `MODERADO` o `ACTIVO`. Todos los campos son opcionales.
+
+Los datos no válidos devuelven HTTP 400. Editar o eliminar un registro inexistente o de otra persona devuelve HTTP 404. El frontend transmite el JWT en `Authorization: Bearer <token>`.
 
 ## 9. Historias de usuario
 
@@ -180,15 +222,15 @@ Validaciones: sueño entre 0 y 24 horas; agua entre 0 y 50 vasos; ánimo de hast
 | -- | -------- | ---------------------- | ------ |
 | HU-01 | Como visitante, quiero crear una cuenta para conservar mis datos personales. | Correo validado; contraseña mínima de 8 caracteres; la API guarda BCrypt y devuelve JWT al registrarme. | Implementada |
 | HU-02 | Como usuario, quiero iniciar/cerrar sesión. | Login entrega JWT; cierre elimina el token de `sessionStorage`. | Implementada |
-| HU-03 | Como usuario, quiero registrar sueño, hidratación, ánimo y una nota. | Formulario valida límites; muestra éxito/error y guarda una entrada diaria. | Implementada |
+| HU-03 | Como usuario, quiero registrar y editar sueño, hidratación, ánimo y una nota. | Formulario valida límites; muestra éxito/error y guarda o actualiza una entrada diaria. | Implementada |
 | HU-04 | Como usuario, quiero consultar mis registros anteriores. | Historial se obtiene con JWT y solo contiene registros del usuario actual. | Implementada |
 | HU-05 | Como usuario, quiero recibir orientación amable sobre el sueño. | Menos de 6 horas invita a priorizar descanso; 7–9 horas refuerza el descanso. | Implementada |
-| HU-06 | Como usuario, quiero ver ideas de alimentos por grupo. | El catálogo se consulta a la API y se agrupa en la vista. | Implementada; todavía no asocia consumo a un día |
+| HU-06 | Como usuario, quiero ver ideas de alimentos por grupo. | El catálogo se consulta a la API y se agrupa en la vista. | Implementada |
 | HU-07 | Como usuario, quiero eliminar mi cuenta y datos asociados. | La interfaz solicita confirmación y la API borra la cuenta autenticada. | Implementada |
-| HU-08 | Como usuario, quiero consultar instrucciones después de iniciar sesión. | La vista Ayuda abre al iniciar sesión y explica las secciones, mensajes y administración de datos. | Implementada |
-| HU-09 | Como usuario, quiero registrar alimentos por grupo y recibir ideas cuando me falte variedad. | Elegir grupos del catálogo para el día y mostrar opciones relacionadas sin lenguaje punitivo. | Pendiente |
-| HU-10 | Como usuario, quiero guardar mi perfil y ejercicios. | Capturar perfil y sesiones; fuerza requiere series/repeticiones/peso. | Pendiente |
-| HU-11 | Como usuario, quiero visualizar tendencias y rachas. | Consultar agregaciones semanales/mensuales del propio usuario. | Pendiente |
+| HU-08 | Como usuario, quiero consultar instrucciones después de iniciar sesión. | La vista Ayuda está en el menú y explica las secciones, los mensajes y la administración de datos. | Implementada |
+| HU-09 | Como usuario, quiero registrar alimentos por grupo y recibir ideas cuando me falte variedad. | Elegir alimentos del catálogo para el día y mostrar opciones relacionadas sin lenguaje punitivo. | Parcial: se registran los alimentos; la API calcula las ideas, pero la interfaz no las muestra |
+| HU-10 | Como usuario, quiero guardar mi perfil y ejercicios. | Capturar perfil y sesiones; fuerza requiere series/repeticiones/peso. | Implementada |
+| HU-11 | Como usuario, quiero visualizar tendencias y rachas. | Consultar agregaciones semanales/mensuales del propio usuario. | Implementada |
 | HU-12 | Como usuario, quiero conversar opcionalmente con IA. | Módulo aislado y desactivable; la aplicación principal funciona sin proveedor IA. | Futuro |
 
 ## 10. Flujos principales
@@ -208,6 +250,14 @@ Validaciones: sueño entre 0 y 24 horas; agua entre 0 y 50 vasos; ánimo de hast
 4. `DailyEntryService` resuelve el ID de cuenta en servidor, verifica fecha duplicada y persiste.
 5. El cliente recarga el historial y presenta el mensaje orientativo si la entrada corresponde a hoy.
 
+Para editar se usa `PUT /api/entries/{id}` con los mismos datos; el servicio comprueba que el registro pertenezca al usuario.
+
+### Consultar estadísticas
+
+1. Al abrir la vista o cambiar entre Semana y Mes, el frontend consulta `GET /api/summary`.
+2. `InsightsService` calcula los promedios, las sesiones y la racha de descanso con los datos del usuario.
+3. El frontend completa los días sin registro, dibuja las gráficas y calcula la racha de registro y el ánimo a partir del historial.
+
 ### Eliminar cuenta
 
 1. La interfaz solicita confirmación explícita.
@@ -217,6 +267,7 @@ Validaciones: sueño entre 0 y 24 horas; agua entre 0 y 50 vasos; ánimo de hast
 
 ## 11. Historias técnicas / reglas de bienestar
 
+- La racha de descanso cuenta noches seguidas de 7 a 9 horas; la de registro, días seguidos con registro. Si hoy no hay registro, ambas se cuentan hasta ayer.
 - Los mensajes de sueño son heurísticas de interfaz, no diagnósticos ni sustituto de recomendaciones profesionales.
 - La hidratación se muestra como cantidad registrada; no hay meta universal o pauta personalizada implementada.
 - La app no realiza conteo calórico ni evaluación clínica.
@@ -272,22 +323,44 @@ Desde `backend`:
 .\mvnw.cmd test
 ```
 
-Pruebas actuales: `DailyEntryServiceTest` verifica aislamiento/consulta por usuario, creación y conflicto por duplicado. Se ejecutan con Java 25 y no requieren servicio MySQL. Debe agregarse cobertura de controladores, seguridad JWT, autenticación, MySQL y pruebas end-to-end.
+| Archivo | Qué verifica |
+| ------- | ------------ |
+| `DailyEntryServiceTest` | Consulta, creación y edición por usuario; fechas duplicadas |
+| `ExerciseServiceTest` | Reglas de pesas y cardio; edición y eliminación solo de sesiones propias |
+| `InsightsServiceTest` | Resumen semanal/mensual, zona horaria y sugerencias |
+| `WellnessRulesServiceTest` | Alerta de sueño, racha, grupos faltantes y descanso |
+
+Se ejecutan con Java 25 y no requieren servicio MySQL.
+
+Desde `frontend`:
+
+```powershell
+npm.cmd test
+```
+
+| Archivo | Qué verifica |
+| ------- | ------------ |
+| `reactApi.test.js` | Cierre de la sesión cuando vence el token, sin confundirlo con un acceso fallido |
+| `utils.test.js` | Resumen semanal y agrupación de alimentos |
+| `statsUtils.test.js` | Rachas, días sin registro y ánimo |
+| `components/forms.test.jsx` | Datos que envían los formularios y sus validaciones |
+
+Falta cobertura de controladores, seguridad JWT, autenticación, integración con MySQL y pruebas de extremo a extremo.
 
 ## 15. Deuda técnica y trabajo futuro
 
-1. Añadir entidades/repositorios/servicios/API para perfil, alimentos por fecha y sesiones de ejercicio; definir campos y validaciones.
-2. Implementar análisis semanal/mensual y rachas con zona horaria definida por usuario.
+1. Mostrar en la interfaz las sugerencias de `GET /api/suggestions`.
+2. Permitir una zona horaria por usuario; hoy hay una sola para toda la aplicación.
 3. Incorporar migraciones (por ejemplo, Flyway) y sustituir `ddl-auto=update` local cuando el esquema evolucione.
 4. Añadir pruebas API e integración con MySQL; establecer datos de prueba aislados.
-5. Añadir paginación del historial, edición/eliminación de registros y mejor presentación de errores.
+5. Añadir paginación del historial y eliminación de registros diarios.
 6. Agregar una estrategia de autorización/renovación de sesión más robusta para publicación web.
 7. Evaluar accesibilidad con teclado/lector de pantalla y pruebas en dispositivos reales.
 8. Integrar IA solo como componente opcional, con consentimiento y sin enviar datos de salud sin revisión de privacidad.
 
 ## 16. Decisiones y límites de la primera versión
 
-- Frontend sin framework para facilitar el reemplazo futuro de plantilla sin rehacer lógica.
+- Frontend en React con Tailwind CSS. Las gráficas se dibujan con SVG propio, sin una librería adicional.
 - La conexión local requiere MySQL local o una instancia accesible; el SQL inicial se ejecuta una vez por entorno.
 - La configuración `.env.example` sirve de inventario, pero el equipo debe exportar variables al entorno de cada proceso.
 - La interfaz necesita que backend y frontend estén activos, y que MySQL responda.
