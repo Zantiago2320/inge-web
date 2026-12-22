@@ -1,6 +1,8 @@
 package com.saludhabitos.domain;
 
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +10,8 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -39,6 +43,12 @@ public class DailyEntry {
     @Column(length = 1000)
     private String notes;
 
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "daily_entry_foods",
+            joinColumns = @JoinColumn(name = "daily_entry_id"),
+            inverseJoinColumns = @JoinColumn(name = "food_option_id"))
+    private Set<FoodOption> foods = new HashSet<>();
+
     protected DailyEntry() {}
 
     public DailyEntry(UserAccount user, LocalDate entryDate, Double sleepHours, Integer waterGlasses, String mood, String notes) {
@@ -50,6 +60,16 @@ public class DailyEntry {
         this.notes = notes;
     }
 
+    public void update(LocalDate entryDate, Double sleepHours, Integer waterGlasses, String mood, String notes) {
+        this.entryDate = entryDate;
+        this.sleepHours = sleepHours;
+        this.waterGlasses = waterGlasses;
+        this.mood = mood;
+        this.notes = notes;
+    }
+
+    public void setFoods(Set<FoodOption> foods) { this.foods = foods; }
+    public Set<FoodOption> getFoods() { return foods; }
     public Long getId() { return id; }
     public Long getUserId() { return user.getId(); }
     public LocalDate getEntryDate() { return entryDate; }

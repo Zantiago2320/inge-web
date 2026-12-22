@@ -34,6 +34,9 @@ class DailyEntryServiceTest {
     @Mock
     private UserAccountRepository users;
 
+    @Mock
+    private com.saludhabitos.repository.FoodOptionRepository foods;
+
     @InjectMocks
     private DailyEntryService service;
 
@@ -57,7 +60,7 @@ class DailyEntryServiceTest {
         when(entries.findByUserIdAndEntryDate(42L, date)).thenReturn(Optional.empty());
         when(entries.save(any(DailyEntry.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        DailyEntry created = service.createForUser("person@example.com", date, 7.5, 6, "Bien", "Nota");
+        DailyEntry created = service.createForUser("person@example.com", date, 7.5, 6, "Bien", "Nota", null);
 
         assertEquals(42L, created.getUserId());
         assertEquals(date, created.getEntryDate());
@@ -77,9 +80,55 @@ class DailyEntryServiceTest {
                 .thenReturn(Optional.of(new DailyEntry(user, date, 7.0, 5, null, null)));
 
         ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> service.createForUser("person@example.com", date, 7.0, 5, null, null));
+                () -> service.createForUser("person@example.com", date, 7.0, 5, null, null, null));
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
         verify(entries, never()).save(any(DailyEntry.class));
+    }
+
+    @Test
+    void updatesOwnEntryReplacingFieldsAndFoods() {
+        UserAccount user = userWithId(42L);
+        when(users.findByEmail("person@example.com")).thenReturn(Optional.of(user));
+        LocalDate date = LocalDate.of(2026, 12, 9);
+        DailyEntry existing = new DailyEntry(user, date, 5.0, 2, null, null);
+        ReflectionTestUtils.setField(existing, "id", 7L);
+        when(entries.findByIdAndUserId(7L, 42L)).thenReturn(Optional.of(existing));
+        when(entries.findByUserIdAndEntryDate(42L, date)).thenReturn(Optional.of(existing));
+        when(entries.save(any(DailyEntry.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        DailyEntry updated = service.updateForUser("person@example.com", 7L, date, 8.0, 6, "Bien", "Mejor", null);
+
+        assertSame(existing, updated);
+        assertEquals(8.0, updated.getSleepHours());
+        assertEquals("Mejor", updated.getNotes());
+    }
+
+    @Test
+    void updatingSomeoneElsesEntryIsNotFound() {
+        UserAccount user = userWithId(42L);
+        when(users.findByEmail("person@example.com")).thenReturn(Optional.of(user));
+        when(entries.findByIdAndUserId(7L, 42L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.updateForUser("person@example.com", 7L, LocalDate.of(2026, 12, 9), 8.0, 6, null, null, null));
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(entries, never()).save(any(DailyEntry.class));
+    }
+
+    @Test
+    void movingEntryToADateAlreadyUsedIsConflict() {
+        UserAccount user = userWithId(42L);
+        when(users.findByEmail("person@example.com")).thenReturn(Optional.of(user));
+        DailyEntry mine = new DailyEntry(user, LocalDate.of(2026, 12, 9), 7.0, 5, null, null);
+        ReflectionTestUtils.setField(mine, "id", 7L);
+        DailyEntry other = new DailyEntry(user, LocalDate.of(2026, 12, 10), 7.0, 5, null, null);
+        ReflectionTestUtils.setField(other, "id", 8L);
+        when(entries.findByIdAndUserId(7L, 42L)).thenReturn(Optional.of(mine));
+        when(entries.findByUserIdAndEntryDate(42L, LocalDate.of(2026, 12, 10))).thenReturn(Optional.of(other));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.updateForUser("person@example.com", 7L, LocalDate.of(2026, 12, 10), 8.0, 6, null, null, null));
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 
     private UserAccount userWithId(Long id) {
