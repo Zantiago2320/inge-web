@@ -1,7 +1,8 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import {
   createEntry,
   createExercise,
+  deleteEntry,
   deleteExercise,
   getProfile,
   listEntries,
@@ -22,19 +23,52 @@ import History from "./History.jsx";
 import Profile from "./Profile.jsx";
 import Stats from "./Stats.jsx";
 
+const PAGES = new Set(["dashboard", "entries", "history", "exercises", "stats", "foods", "profile", "help"]);
+
+function pageFromHash() {
+  const page = window.location.hash.slice(1);
+  return PAGES.has(page) ? page : "dashboard";
+}
+
 /** Aplicación de la persona que inició sesión: sus datos y la sección que está viendo. */
 export default function Workspace({ user, onSignOut }) {
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(pageFromHash);
   const entries = useResource(listEntries);
   const exercises = useResource(listExercises);
   const foods = useResource(listFoods);
   const profile = useResource(getProfile);
+
+  useEffect(() => {
+    function syncPage() {
+      setActivePage(pageFromHash());
+    }
+    if (window.location.hash !== `#${activePage}`) {
+      window.history.replaceState(null, "", `#${activePage}`);
+    }
+    window.addEventListener("hashchange", syncPage);
+    window.addEventListener("popstate", syncPage);
+    return () => {
+      window.removeEventListener("hashchange", syncPage);
+      window.removeEventListener("popstate", syncPage);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (window.location.hash !== `#${activePage}`) {
+      window.history.pushState(null, "", `#${activePage}`);
+    }
+  }, [activePage]);
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [activePage]);
 
   async function saveEntry(payload, id) {
     if (id) await updateEntry(id, payload);
     else await createEntry(payload);
+    await entries.reload();
+  }
+
+  async function removeEntry(entry) {
+    await deleteEntry(entry.id);
     await entries.reload();
   }
 
@@ -61,7 +95,7 @@ export default function Workspace({ user, onSignOut }) {
       {activePage === "foods" && <Foods foods={foods} />}
       {activePage === "help" && <Help onNavigate={setActivePage} />}
       {/* Los formularios siguen montados al cambiar de sección para no perder lo que se está escribiendo. */}
-      <div hidden={activePage !== "entries"}><Entries entries={entries} foods={foods} onSave={saveEntry} /></div>
+      <div hidden={activePage !== "entries"}><Entries entries={entries} foods={foods} onDelete={removeEntry} onSave={saveEntry} /></div>
       <div hidden={activePage !== "exercises"}><Exercises onDelete={removeExercise} onSave={saveExercise} sessions={exercises} /></div>
       <div hidden={activePage !== "profile"}><Profile onAccountDeleted={onSignOut} onSave={saveProfile} profile={profile} user={user} /></div>
     </AppShell>

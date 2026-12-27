@@ -1,0 +1,734 @@
+{
+  "info": {
+    "name": "Salud y hábitos - API",
+    "description": "Flujos de prueba para la API local. La colección registra una cuenta de prueba nueva al iniciar; define baseUrl y password antes de ejecutarla. Los tokens se guardan desde las respuestas de registro/login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": "replace-with-your-own-test-password"
+    },
+    {
+      "key": "entryDate",
+      "value": ""
+    },
+    {
+      "key": "entryId",
+      "value": ""
+    },
+    {
+      "key": "exerciseId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth - registrar cuenta de prueba",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('email', `postman-${Date.now()}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('registro devuelve 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('respuesta incluye token y usuario', () => { pm.expect(body).to.have.property('token'); pm.expect(body).to.have.property('email'); });",
+              "pm.collectionVariables.set('token', body.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Cuenta Postman\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Auth - iniciar sesión",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('login devuelve 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('respuesta incluye token', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+              "pm.collectionVariables.set('token', body.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - requiere autenticación (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('sin token devuelve 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/entries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Foods - listar catálogo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('catálogo devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('respuesta es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/foods",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "foods"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - listar propios",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('lista propia devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('respuesta es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/entries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - crear (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const offset = Math.floor(Math.random() * 10000);",
+              "pm.collectionVariables.set('entryDate', new Date(Date.UTC(2030, 0, 1) + offset * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('crear registro devuelve 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('respuesta contiene id y fecha', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.entryDate).to.eql(pm.collectionVariables.get('entryDate')); });",
+              "pm.collectionVariables.set('entryId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"entryDate\": \"{{entryDate}}\",\n  \"sleepHours\": 7.5,\n  \"waterGlasses\": 6,\n  \"mood\": \"Bien\",\n  \"notes\": \"Prueba Postman\",\n  \"foodIds\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/entries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - fecha duplicada (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('fecha duplicada devuelve 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"entryDate\": \"{{entryDate}}\",\n  \"sleepHours\": 7.5,\n  \"waterGlasses\": 6,\n  \"mood\": \"Bien\",\n  \"foodIds\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/entries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - validar sueño (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('sueño fuera de rango devuelve 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"entryDate\": \"{{entryDate}}\",\n  \"sleepHours\": 25,\n  \"waterGlasses\": 6,\n  \"foodIds\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/entries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - actualizar (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('actualizar registro devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('se conserva el id', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('entryId'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"entryDate\": \"{{entryDate}}\",\n  \"sleepHours\": 8,\n  \"waterGlasses\": 7,\n  \"mood\": \"Bien\",\n  \"notes\": \"Actualizado desde Postman\",\n  \"foodIds\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/entries/{{entryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries",
+            "{{entryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - actualizar inexistente (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('registro ajeno o inexistente devuelve 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"entryDate\": \"{{entryDate}}\",\n  \"sleepHours\": 8,\n  \"waterGlasses\": 7,\n  \"foodIds\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/entries/999999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries",
+            "999999999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - eliminar (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('eliminar registro devuelve 204 sin cuerpo', () => { pm.response.to.have.status(204); pm.expect(pm.response.text()).to.eql(''); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/entries/{{entryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries",
+            "{{entryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Entries - eliminar de nuevo (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('registro eliminado devuelve 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/entries/{{entryId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries",
+            "{{entryId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Exercises - listar propias",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('lista de sesiones devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('respuesta es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Exercises - crear (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('crear sesión devuelve 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('respuesta incluye id', () => pm.expect(body.id).to.be.a('number'));",
+              "pm.collectionVariables.set('exerciseId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionDate\": \"{{entryDate}}\",\n  \"activityType\": \"CARDIO\",\n  \"activityName\": \"Caminata de prueba\",\n  \"durationMinutes\": 30,\n  \"intensity\": \"MEDIA\",\n  \"notes\": \"Prueba Postman\",\n  \"strengthExercises\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Exercises - actualizar (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('actualizar sesión devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('se conserva el id', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('exerciseId'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionDate\": \"{{entryDate}}\",\n  \"activityType\": \"CARDIO\",\n  \"activityName\": \"Caminata actualizada\",\n  \"durationMinutes\": 35,\n  \"intensity\": \"MEDIA\",\n  \"notes\": \"Actualizado desde Postman\",\n  \"strengthExercises\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{exerciseId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{exerciseId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Exercises - eliminar (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('eliminar sesión devuelve 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{exerciseId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{exerciseId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Profile - obtener",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('perfil devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('perfil contiene campos esperados', () => pm.expect(pm.response.json()).to.have.all.keys('weightKg', 'heightCm', 'activityLevel'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/profile",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "profile"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Summary - semana",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('resumen semanal devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('respuesta es un objeto', () => pm.expect(pm.response.json()).to.be.an('object'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/summary?period=WEEK",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "summary"
+          ],
+          "query": [
+            {
+              "key": "period",
+              "value": "WEEK"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

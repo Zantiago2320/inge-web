@@ -4,15 +4,17 @@ import EntryDetails, { DailyFeedback, EntrySummary } from "./EntryDetails.jsx";
 import EntryForm from "./EntryForm.jsx";
 import Button from "./ui/Button.jsx";
 import { Card, CardTitle, Count, PageHeader } from "./ui/Layout.jsx";
-import { EmptyState, ResourceView } from "./ui/States.jsx";
+import { EmptyState, FormMessage, ResourceView } from "./ui/States.jsx";
 
 const VISIBLE_ENTRIES = 7;
 
-export default function Entries({ entries, foods, onSave }) {
+export default function Entries({ entries, foods, onSave, onDelete }) {
   const [editing, setEditing] = useState(null);
   const [selected, setSelected] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [success, setSuccess] = useState("");
+  const [removal, setRemoval] = useState({ error: "", success: "" });
+  const [removingId, setRemovingId] = useState(null);
   // Cambia después de guardar, para empezar con un formulario limpio.
   const [formNumber, setFormNumber] = useState(0);
   const formHeading = useRef(null);
@@ -30,6 +32,25 @@ export default function Entries({ entries, foods, onSave }) {
     setSuccess(editing ? "Tu registro se actualizó." : "Tu registro quedó guardado. Gracias por hacer una pausa.");
     setEditing(null);
     setFormNumber((number) => number + 1);
+  }
+
+  async function remove(entry) {
+    if (!window.confirm(`¿Eliminar el registro del ${formatDate(entry.entryDate)}? Esta acción no se puede deshacer.`)) return;
+    setRemovingId(entry.id);
+    setRemoval({ error: "", success: "" });
+    try {
+      await onDelete(entry);
+      if (editing?.id === entry.id) {
+        setEditing(null);
+        setFormNumber((number) => number + 1);
+      }
+      if (selected?.id === entry.id) setSelected(null);
+      setRemoval({ error: "", success: "El registro se eliminó." });
+    } catch (deleteError) {
+      setRemoval({ error: deleteError.message, success: "" });
+    } finally {
+      setRemovingId(null);
+    }
   }
 
   const all = entries.data ?? [];
@@ -53,6 +74,7 @@ export default function Entries({ entries, foods, onSave }) {
         </Card>
         <Card className="space-y-5">
           <CardTitle aside={entries.data && <Count>{all.length}</Count>} icon="history">Registros recientes</CardTitle>
+          <FormMessage {...removal} />
           <ResourceView label="Cargando registros…" resource={entries}>
             <DailyFeedback entries={all} />
             {all.length === 0 ? <EmptyState icon="day">Tus registros aparecerán aquí. Empieza por hoy, sin presiones.</EmptyState> : (
@@ -66,6 +88,7 @@ export default function Entries({ entries, foods, onSave }) {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button aria-label={`Detalle del ${formatDate(entry.entryDate)}`} onClick={() => setSelected(entry)} variant="soft">Detalle</Button>
                       <Button aria-label={`Editar el ${formatDate(entry.entryDate)}`} icon="edit" onClick={() => startForm(entry)} variant="secondary">Editar</Button>
+                      <Button aria-label={`Eliminar el ${formatDate(entry.entryDate)}`} disabled={removingId !== null} icon="trash" onClick={() => remove(entry)} variant="danger">{removingId === entry.id ? "Eliminando…" : "Eliminar"}</Button>
                     </div>
                   </li>
                 ))}

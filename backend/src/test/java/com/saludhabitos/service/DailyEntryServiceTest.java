@@ -116,6 +116,31 @@ class DailyEntryServiceTest {
     }
 
     @Test
+    void deletesOwnEntry() {
+        UserAccount user = userWithId(42L);
+        DailyEntry entry = new DailyEntry(user, LocalDate.of(2026, 12, 9), 7.0, 5, null, null);
+        when(users.findByEmail("person@example.com")).thenReturn(Optional.of(user));
+        when(entries.findByIdAndUserId(7L, 42L)).thenReturn(Optional.of(entry));
+
+        service.deleteForUser("person@example.com", 7L);
+
+        verify(entries).delete(entry);
+    }
+
+    @Test
+    void deletingSomeoneElsesEntryIsNotFound() {
+        UserAccount user = userWithId(42L);
+        when(users.findByEmail("person@example.com")).thenReturn(Optional.of(user));
+        when(entries.findByIdAndUserId(7L, 42L)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.deleteForUser("person@example.com", 7L));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(entries, never()).delete(any(DailyEntry.class));
+    }
+
+    @Test
     void movingEntryToADateAlreadyUsedIsConflict() {
         UserAccount user = userWithId(42L);
         when(users.findByEmail("person@example.com")).thenReturn(Optional.of(user));

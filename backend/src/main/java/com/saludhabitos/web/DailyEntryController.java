@@ -44,6 +44,12 @@ public class DailyEntryController {
                 request.sleepHours(), request.waterGlasses(), request.mood(), request.notes(), request.foodIds()));
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id, Principal principal) {
+        entries.deleteForUser(principal.getName(), id);
+    }
+
     public record EntryRequest(@NotNull LocalDate entryDate,
                                @NotNull @Min(0) @Max(24) Double sleepHours,
                                @NotNull @Min(0) @Max(50) Integer waterGlasses,

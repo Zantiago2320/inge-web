@@ -63,6 +63,14 @@ public class DailyEntryService {
         return entries.save(entry);
     }
 
+    @Transactional
+    public void deleteForUser(String email, Long id) {
+        Long ownerId = userId(email);
+        DailyEntry entry = entries.findByIdAndUserId(id, ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        entries.delete(entry);
+    }
+
     private Set<FoodOption> resolveFoods(List<Long> foodIds) {
         if (foodIds == null || foodIds.isEmpty()) return new HashSet<>();
         Set<Long> ids = new HashSet<>(foodIds);

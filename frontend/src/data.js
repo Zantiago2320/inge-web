@@ -3,6 +3,7 @@ import { apiRequest } from "./reactApi.js";
 export const listEntries = () => apiRequest("/api/entries");
 export const createEntry = (entry) => apiRequest("/api/entries", { method: "POST", body: entry });
 export const updateEntry = (id, entry) => apiRequest(`/api/entries/${id}`, { method: "PUT", body: entry });
+export const deleteEntry = (id) => apiRequest(`/api/entries/${id}`, { method: "DELETE" });
 
 export const getSummary = (period) => apiRequest(`/api/summary?period=${period}`);
 
