@@ -1,4 +1,3 @@
-
 -- ================================================================
 -- APP WEB DE SALUD, SUEÑO Y HABITOS
 -- Archivo: database/initial-schema.sql
@@ -6,11 +5,7 @@
 -- Esquema consolidado
 -- ================================================================
 
-CREATE DATABASE IF NOT EXISTS salud_habitos
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE salud_habitos;
+USE railway;
 
 -- ================================================================
 -- 1. USERS: Usuarios y autenticacion
