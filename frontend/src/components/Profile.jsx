@@ -4,6 +4,7 @@ import { deleteAccount } from "../reactAuth.js";
 import Button from "./ui/Button.jsx";
 import { Choice, Field, FieldGroup, TextInput } from "./ui/Fields.jsx";
 import { Card, CardTitle, IconBadge, PageHeader } from "./ui/Layout.jsx";
+import Modal from "./ui/Modal.jsx";
 import { FormMessage, ResourceView } from "./ui/States.jsx";
 
 export default function Profile({ profile, user, onSave, onAccountDeleted }) {
@@ -113,13 +114,21 @@ function ProfileForm({ profile, onSave }) {
 function DeleteAccount({ onDeleted }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [password, setPassword] = useState("");
 
-  async function remove() {
-    if (!window.confirm("¿Eliminar tu cuenta y todos tus registros asociados? Esta acción no se puede deshacer.")) return;
+  function closeConfirmation() {
+    setConfirming(false);
+    setPassword("");
+    setError("");
+  }
+
+  async function remove(event) {
+    event.preventDefault();
     setError("");
     setBusy(true);
     try {
-      await deleteAccount();
+      await deleteAccount(password);
       onDeleted();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -135,9 +144,28 @@ function DeleteAccount({ onDeleted }) {
           <h2 className="text-lg font-semibold text-clay-700">Eliminar mi cuenta</h2>
           <p className="mt-1.5 max-w-2xl text-sm leading-6 text-ink">Se eliminarán tu perfil, registros diarios, alimentos asociados y sesiones de ejercicio. Esta acción no se puede deshacer.</p>
         </div>
-        <Button disabled={busy} icon="trash" onClick={remove} variant="danger">{busy ? "Eliminando…" : "Eliminar cuenta"}</Button>
+        <Button disabled={busy} icon="trash" onClick={() => setConfirming(true)} variant="danger">Eliminar cuenta</Button>
       </div>
-      <FormMessage error={error} />
+      {!confirming && <FormMessage error={error} />}
+      {confirming && (
+        <Modal onClose={closeConfirmation} title="Confirma la eliminación de tu cuenta">
+          <form className="space-y-5" onSubmit={remove}>
+            <p className="text-sm leading-6 text-muted">
+              Esta acción eliminará tu perfil y tus registros asociados de forma permanente. Escribe tu contraseña actual para continuar.
+            </p>
+            <Field label="Contraseña actual">
+              <TextInput autoComplete="current-password" maxLength={72} minLength={8} name="password" onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
+            </Field>
+            <FormMessage error={error} />
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button disabled={busy} onClick={closeConfirmation} variant="secondary">Cancelar</Button>
+              <Button disabled={busy} icon="trash" type="submit" variant="danger">
+                {busy ? "Eliminando…" : "Confirmar y eliminar"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </section>
   );
 }

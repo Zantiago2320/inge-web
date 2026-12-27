@@ -61,7 +61,7 @@ El backend funciona sin sesiones de servidor (`STATELESS`) y protege las rutas e
 | `/api/health` | `GET` | Comprueba que el backend responde. |
 | `/api/auth/register` | `POST` | Crea una cuenta y devuelve token y datos del usuario. |
 | `/api/auth/login` | `POST` | Valida las credenciales y devuelve token y datos del usuario. |
-| `/api/auth/me` | `DELETE` | Elimina la cuenta autenticada. |
+| `/api/auth/me` | `DELETE` | Elimina la cuenta autenticada después de verificar la contraseña actual enviada en el JSON. |
 | `/api/profile` | `GET`, `PUT` | Consulta o actualiza el perfil. |
 | `/api/entries` | `GET`, `POST` | Lista o crea registros diarios. |
 | `/api/entries/{id}` | `PUT`, `DELETE` | Modifica o elimina un registro propio. |
@@ -69,7 +69,7 @@ El backend funciona sin sesiones de servidor (`STATELESS`) y protege las rutas e
 | `/api/exercises` | `GET`, `POST` | Lista o crea sesiones de ejercicio. |
 | `/api/exercises/{id}` | `PUT`, `DELETE` | Modifica o elimina una sesión propia. |
 | `/api/summary` | `GET` | Calcula estadísticas por periodo. |
-| `/api/suggestions` | `GET` | Genera sugerencias según los registros del usuario. |
+| `/api/suggestions` | `GET` | Genera ideas de alimentos y avisos de sueño/descanso que se muestran en el dashboard. |
 
 Todas las rutas protegidas requieren `Authorization: Bearer <token>`.
 
@@ -78,8 +78,11 @@ Todas las rutas protegidas requieren `Authorization: Bearer <token>`.
 | Archivo | Qué hace actualmente |
 |---|---|
 | `DOCUMENTACION_PROYECTO.md` | Describe el estado, la arquitectura y los archivos de mantenimiento del proyecto. |
+| URLs y video ACA | Entregar la página, API, health check y video en la plataforma o documento externo de entrega; no se almacenan en este repositorio. |
 | `database/initial-schema.sql` | Crea las tablas MySQL, restricciones, relaciones y catálogo inicial de alimentos. Está preparado para MySQL 8.0+ y actualmente usa la base `railway`. |
-| `firebase.json` | Publica `frontend/dist` en Firebase Hosting y reescribe rutas de cliente a `index.html`. |
+| `firebase.json` | Configuración alternativa de Firebase Hosting: apunta a `frontend/dist` y reescribe rutas de cliente a `index.html`; el despliegue activo está evidenciado en Railway. |
+
+Los documentos de arquitectura, QA, guía del video y evidencia cloud están en `docs/`: `ARQUITECTURA_Y_CLOUD.md`, `MATRIZ_QA.md`, `GUIA_VIDEO_SUSTENTACION.md`, `postman/salud-habitos.postman_collection.json` y `despliegue.png`. La evidencia actual muestra los servicios Railway en línea; `firebase.json` es configuración alternativa, no evidencia del despliegue activo.
 
 ## Frontend
 
@@ -104,7 +107,7 @@ Todas las rutas protegidas requieren `Authorization: Bearer <token>`.
 | `frontend/src/App.jsx` | Decide entre autenticación y aplicación según la sesión. Atiende la expiración JWT. |
 | `frontend/src/reactApi.js` | Maneja token, usuario, sesión, URL base, fetch, errores HTTP y evento de sesión vencida. |
 | `frontend/src/reactAuth.js` | Envuelve registro, login y eliminación de cuenta usando `reactApi.js`. |
-| `frontend/src/data.js` | Contiene las llamadas principales a todos los recursos REST usados por React. |
+| `frontend/src/data.js` | Contiene las llamadas principales a recursos REST, incluidos resumen y sugerencias de la API. |
 | `frontend/src/useResource.js` | Hook para cargar recursos, conservar datos al recargar y gestionar errores concurrentes. |
 | `frontend/src/style.css` | Tema visual principal de Tailwind 4 y estilos globales del frontend React. |
 
@@ -122,10 +125,10 @@ Todas las rutas protegidas requieren `Authorization: Bearer <token>`.
 
 | Archivo | Qué hace actualmente |
 |---|---|
-| `frontend/src/components/Workspace.jsx` | Administra la página activa, recursos de la cuenta y operaciones de registros, ejercicios y perfil. |
+| `frontend/src/components/Workspace.jsx` | Administra navegación y recursos de cuenta, incluidas sugerencias que recarga al modificar registros o ejercicios. |
 | `frontend/src/components/AppShell.jsx` | Muestra encabezado, navegación y estructura general de la aplicación autenticada. |
 | `frontend/src/components/AuthScreen.jsx` | Muestra los formularios de registro e inicio de sesión. |
-| `frontend/src/components/Dashboard.jsx` | Página principal con resumen rápido y acceso a las secciones. |
+| `frontend/src/components/Dashboard.jsx` | Página principal con resumen, sugerencias de alimentos/sueño/descanso de la API y acceso a secciones. |
 | `frontend/src/components/Entries.jsx` | Coordina el formulario y la lista de registros diarios. |
 | `frontend/src/components/EntryForm.jsx` | Permite crear o editar sueño, agua, ánimo, notas y alimentos. |
 | `frontend/src/components/EntryDetails.jsx` | Presenta el detalle de una entrada y comentarios derivados de sus datos. |
@@ -134,7 +137,7 @@ Todas las rutas protegidas requieren `Authorization: Bearer <token>`.
 | `frontend/src/components/ExerciseForm.jsx` | Permite crear o editar ejercicio aeróbico o ejercicios de fuerza. |
 | `frontend/src/components/Foods.jsx` | Presenta el catálogo de alimentos disponible. |
 | `frontend/src/components/Stats.jsx` | Controla periodos, estadísticas y gráficas. |
-| `frontend/src/components/Profile.jsx` | Permite consultar y actualizar el perfil y eliminar la cuenta. |
+| `frontend/src/components/Profile.jsx` | Permite consultar/actualizar el perfil y eliminar la cuenta tras confirmar la contraseña actual. |
 | `frontend/src/components/Help.jsx` | Explica el uso de la aplicación y muestra avisos de bienestar. |
 | `frontend/src/components/BarChart.jsx` | Componente React para representar una serie mediante barras. |
 | `frontend/src/components/Brand.jsx` | Presenta la marca y el nombre de la aplicación. |
@@ -176,6 +179,7 @@ Estos archivos pertenecen a una implementación anterior o paralela en JavaScrip
 | `frontend/src/statsUtils.test.js` | Rachas, rangos de fechas y conteo de estados de ánimo. |
 | `frontend/src/components/Entries.test.jsx` | Renderizado y comportamiento de registros. |
 | `frontend/src/components/Workspace.test.jsx` | Coordinación y renderizado de las secciones principales. |
+| `frontend/src/components/Profile.test.jsx` | Confirmación con contraseña actual, error de credenciales y borrado exitoso de cuenta. |
 | `frontend/src/components/forms.test.jsx` | Comportamiento de los formularios React. |
 
 ## Backend
@@ -197,7 +201,7 @@ Estos archivos pertenecen a una implementación anterior o paralela en JavaScrip
 
 | Archivo | Qué hace actualmente |
 |---|---|
-| `backend/src/main/java/com/saludhabitos/config/SecurityConfig.java` | Configura JWT, rutas públicas, CORS, BCrypt, stateless sessions y entradas `401`. |
+| `backend/src/main/java/com/saludhabitos/config/SecurityConfig.java` | Configura JWT, rutas públicas solo para registro/login/salud, CORS, BCrypt y sesiones stateless; protege el borrado de cuenta. |
 | `backend/src/main/java/com/saludhabitos/config/ClockConfig.java` | Expone o configura la zona horaria utilizada por las reglas temporales. |
 | `backend/src/main/java/com/saludhabitos/config/CatalogSeeder.java` | Inserta datos iniciales o complementarios del catálogo mediante el arranque de Spring. |
 
@@ -236,7 +240,7 @@ Estos archivos pertenecen a una implementación anterior o paralela en JavaScrip
 | `service/AuthService.java` | Registro, login, cifrado, generación JWT y eliminación de cuentas. |
 | `service/UserProfileService.java` | Consulta y actualización del perfil del usuario autenticado. |
 | `service/DailyEntryService.java` | CRUD, propiedad de registros, unicidad por fecha y resolución de alimentos. |
-| `service/ExerciseService.java` | CRUD de sesiones y validación/actualización de ejercicios de fuerza. |
+| `service/ExerciseService.java` | CRUD de sesiones y CRUD anidado de ejercicios de fuerza, con validación y control de propiedad. |
 | `service/InsightsService.java` | Calcula resúmenes, estadísticas y sugerencias a partir de registros. |
 | `service/WellnessRulesService.java` | Contiene las reglas de sueño, agua y bienestar usadas por las estadísticas. |
 
@@ -248,7 +252,8 @@ Estos archivos pertenecen a una implementación anterior o paralela en JavaScrip
 | `web/ProfileController.java` | Consulta y actualización del perfil. |
 | `web/DailyEntryController.java` | CRUD de registros diarios y sus solicitudes/respuestas JSON. |
 | `web/FoodController.java` | Consulta del catálogo de alimentos. |
-| `web/ExerciseController.java` | CRUD de ejercicios y representación de sesiones de fuerza. |
+| `web/ExerciseController.java` | CRUD de sesiones y recursos anidados de fuerza. |
+| `web/ApiExceptionHandler.java` | Registra excepciones inesperadas y devuelve `500` con Problem Details sin filtrar detalles internos. |
 | `web/InsightsController.java` | Resúmenes estadísticos y sugerencias. |
 | `web/HealthController.java` | Endpoint público de comprobación de salud. |
 
@@ -257,7 +262,12 @@ Estos archivos pertenecen a una implementación anterior o paralela en JavaScrip
 | Archivo | Qué verifica |
 |---|---|
 | `backend/src/test/java/com/saludhabitos/service/DailyEntryServiceTest.java` | Creación, edición y eliminación de registros y reglas de propiedad. |
-| `backend/src/test/java/com/saludhabitos/service/ExerciseServiceTest.java` | CRUD y validaciones de sesiones de ejercicio. |
+| `backend/src/test/java/com/saludhabitos/service/AuthServiceTest.java` | Verifica que solo la contraseña actual correcta autorice el borrado de la cuenta. |
+| `backend/src/test/java/com/saludhabitos/web/AuthControllerTest.java` | Contrato HTTP de eliminación con contraseña en el cuerpo JSON. |
+| `backend/src/test/java/com/saludhabitos/config/AuthSecurityTest.java` | Asegura autenticación en la ruta de borrado y mantiene público el login. |
+| `backend/src/test/java/com/saludhabitos/service/ExerciseServiceTest.java` | CRUD, validaciones y propiedad de sesiones y ejercicios de fuerza relacionados. |
+| `backend/src/test/java/com/saludhabitos/config/SecurityConfigTest.java` | Respuestas `403` por acceso denegado y origen CORS no permitido. |
+| `backend/src/test/java/com/saludhabitos/web/ApiExceptionHandlerTest.java` | Respuesta `500` estructurada y preservación de estados HTTP de negocio. |
 | `backend/src/test/java/com/saludhabitos/service/InsightsServiceTest.java` | Cálculo de resúmenes y sugerencias. |
 | `backend/src/test/java/com/saludhabitos/service/WellnessRulesServiceTest.java` | Reglas de interpretación de sueño y hábitos. |
 | `backend/src/test/java/com/saludhabitos/web/DailyEntryControllerTest.java` | Contratos HTTP del controlador de registros diarios. |
@@ -272,7 +282,7 @@ El esquema contiene siete entidades principales:
 4. `daily_entries`: registro diario por usuario y fecha.
 5. `daily_entry_foods`: relación entre registros y alimentos.
 6. `exercise_sessions`: sesiones de actividad.
-7. `strength_exercises`: detalle de fuerza asociado a una sesión.
+7. `strength_exercises`: detalle de fuerza asociado a una sesión; se indexa por `session_id` para consultar recursos anidados.
 
 Las reglas principales son:
 

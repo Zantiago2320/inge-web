@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.saludhabitos.domain.ExerciseSession;
+import com.saludhabitos.domain.StrengthExercise;
 import com.saludhabitos.service.ExerciseService;
 import com.saludhabitos.service.ExerciseService.SessionInput;
 import com.saludhabitos.service.ExerciseService.StrengthInput;
@@ -49,12 +50,41 @@ public class ExerciseController {
         return ExerciseResponse.from(exercises.update(principal.getName(), id, toInput(r)));
     }
 
+    @GetMapping("/{sessionId}/strength")
+    public List<StrengthResponse> listStrength(@PathVariable Long sessionId, Principal principal) {
+        return exercises.listStrength(principal.getName(), sessionId).stream().map(StrengthResponse::from).toList();
+    }
+
+    @PostMapping("/{sessionId}/strength")
+    @ResponseStatus(HttpStatus.CREATED)
+    public StrengthResponse createStrength(@PathVariable Long sessionId, @Valid @RequestBody StrengthRequest request,
+                                           Principal principal) {
+        return StrengthResponse.from(exercises.createStrength(principal.getName(), sessionId, toInput(request)));
+    }
+
+    @PutMapping("/{sessionId}/strength/{strengthId}")
+    public StrengthResponse updateStrength(@PathVariable Long sessionId, @PathVariable Long strengthId,
+                                           @Valid @RequestBody StrengthRequest request, Principal principal) {
+        return StrengthResponse.from(exercises.updateStrength(principal.getName(), sessionId, strengthId,
+                toInput(request)));
+    }
+
+    @DeleteMapping("/{sessionId}/strength/{strengthId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStrength(@PathVariable Long sessionId, @PathVariable Long strengthId, Principal principal) {
+        exercises.deleteStrength(principal.getName(), sessionId, strengthId);
+    }
+
     private static SessionInput toInput(ExerciseRequest r) {
         List<StrengthInput> strength = r.strengthExercises() == null ? List.of()
                 : r.strengthExercises().stream()
                         .map(s -> new StrengthInput(s.exerciseName(), s.sets(), s.repetitions(), s.weightKg())).toList();
         return new SessionInput(r.sessionDate(), r.activityType(), r.activityName(), r.durationMinutes(),
                 r.intensity(), r.notes(), strength);
+    }
+
+    private static StrengthInput toInput(StrengthRequest request) {
+        return new StrengthInput(request.exerciseName(), request.sets(), request.repetitions(), request.weightKg());
     }
 
     @DeleteMapping("/{id}")
@@ -69,15 +99,19 @@ public class ExerciseController {
     public record StrengthRequest(@Size(max = 120) String exerciseName, Integer sets, Integer repetitions,
                                   BigDecimal weightKg) {}
 
-    public record StrengthResponse(Long id, String exerciseName, Integer sets, Integer repetitions, BigDecimal weightKg) {}
+    public record StrengthResponse(Long id, String exerciseName, Integer sets, Integer repetitions, BigDecimal weightKg) {
+        static StrengthResponse from(StrengthExercise exercise) {
+            return new StrengthResponse(exercise.getId(), exercise.getExerciseName(), exercise.getSets(),
+                    exercise.getRepetitions(), exercise.getWeightKg());
+        }
+    }
     public record ExerciseResponse(Long id, LocalDate sessionDate, String activityType, String activityName,
                                    Integer durationMinutes, String intensity, String notes,
                                    List<StrengthResponse> strengthExercises) {
         static ExerciseResponse from(ExerciseSession s) {
             return new ExerciseResponse(s.getId(), s.getSessionDate(), s.getActivityType(), s.getActivityName(),
                     s.getDurationMinutes(), s.getIntensity(), s.getNotes(),
-                    s.getStrengthExercises().stream().map(e -> new StrengthResponse(e.getId(), e.getExerciseName(),
-                            e.getSets(), e.getRepetitions(), e.getWeightKg())).toList());
+                    s.getStrengthExercises().stream().map(StrengthResponse::from).toList());
         }
     }
 }

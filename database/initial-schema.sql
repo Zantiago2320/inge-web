@@ -162,6 +162,7 @@ CREATE TABLE IF NOT EXISTS strength_exercises (
     weight_kg DECIMAL(6,2) NULL,
 
     PRIMARY KEY (id),
+    KEY idx_strength_exercises_session_id (session_id),
 
     CONSTRAINT fk_strength_exercises_session
         FOREIGN KEY (session_id)

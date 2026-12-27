@@ -37,10 +37,13 @@ public class AuthController {
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteAccount(Principal principal) { authService.deleteAccount(principal.getName()); }
+    public void deleteAccount(@Valid @RequestBody DeleteAccountRequest request, Principal principal) {
+        authService.deleteAccount(principal.getName(), request.password());
+    }
 
     public record RegisterRequest(@NotBlank @Size(max = 120) String name,
                                   @NotBlank @Email @Size(max = 190) String email,
                                   @NotBlank @Size(min = 8, max = 72) String password) {}
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
+    public record DeleteAccountRequest(@NotBlank @Size(min = 8, max = 72) String password) {}
 }

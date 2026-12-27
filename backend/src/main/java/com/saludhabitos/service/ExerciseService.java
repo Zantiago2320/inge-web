@@ -68,10 +68,70 @@ public class ExerciseService {
         sessions.delete(session);
     }
 
+    @Transactional(readOnly = true)
+    public List<StrengthExercise> listStrength(String email, Long sessionId) {
+        return strengthSession(email, sessionId).getStrengthExercises();
+    }
+
+    @Transactional
+    public StrengthExercise createStrength(String email, Long sessionId, StrengthInput input) {
+        validateStrength(input);
+        ExerciseSession session = strengthSession(email, sessionId);
+        StrengthExercise exercise = new StrengthExercise(session, input.name().trim(), input.sets(),
+                input.repetitions(), input.weightKg());
+        session.addStrength(exercise);
+        sessions.save(session);
+        return exercise;
+    }
+
+    @Transactional
+    public StrengthExercise updateStrength(String email, Long sessionId, Long strengthId, StrengthInput input) {
+        validateStrength(input);
+        ExerciseSession session = strengthSession(email, sessionId);
+        StrengthExercise exercise = strengthExercise(session, strengthId);
+        exercise.update(input.name().trim(), input.sets(), input.repetitions(), input.weightKg());
+        sessions.save(session);
+        return exercise;
+    }
+
+    @Transactional
+    public void deleteStrength(String email, Long sessionId, Long strengthId) {
+        ExerciseSession session = strengthSession(email, sessionId);
+        StrengthExercise exercise = strengthExercise(session, strengthId);
+        session.getStrengthExercises().remove(exercise);
+        sessions.save(session);
+    }
+
     private void addStrength(ExerciseSession session, SessionInput in) {
         if (in.strength() == null) return;
         in.strength().forEach(s -> session.addStrength(
                 new StrengthExercise(session, s.name().trim(), s.sets(), s.repetitions(), s.weightKg())));
+    }
+
+    private ExerciseSession strengthSession(String email, Long sessionId) {
+        ExerciseSession session = sessions.findByIdAndUserId(sessionId, user(email).getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!ExerciseSession.STRENGTH.equals(session.getActivityType())) {
+            throw bad("Los ejercicios de fuerza solo pertenecen a sesiones de pesas");
+        }
+        return session;
+    }
+
+    private StrengthExercise strengthExercise(ExerciseSession session, Long strengthId) {
+        return session.getStrengthExercises().stream()
+                .filter(exercise -> exercise.getId().equals(strengthId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private void validateStrength(StrengthInput input) {
+        if (input == null || input.name() == null || input.name().isBlank() || input.name().length() > 120
+                || input.sets() == null || input.sets() < 1
+                || input.repetitions() == null || input.repetitions() < 1
+                || input.weightKg() == null || input.weightKg().signum() < 0
+                || input.weightKg().compareTo(MAX_WEIGHT) > 0) {
+            throw bad("Cada ejercicio requiere nombre, series >= 1, repeticiones >= 1 y peso entre 0 y 9999.99");
+        }
     }
 
     private void validate(SessionInput in) {

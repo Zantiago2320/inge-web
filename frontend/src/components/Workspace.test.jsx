@@ -8,6 +8,11 @@ vi.mock("../data.js", () => ({
   deleteEntry: vi.fn(),
   deleteExercise: vi.fn(),
   getProfile: vi.fn().mockResolvedValue({ weightKg: null, heightCm: null, activityLevel: null }),
+  getSuggestions: vi.fn().mockResolvedValue({
+    sleepAlert: false,
+    activeRestRecommended: false,
+    foodSuggestions: {}
+  }),
   listEntries: vi.fn().mockResolvedValue([]),
   listExercises: vi.fn().mockResolvedValue([]),
   listFoods: vi.fn().mockResolvedValue([]),
@@ -30,6 +35,22 @@ afterEach(() => {
 });
 
 describe("workspace section navigation", () => {
+  it("shows food and active-rest suggestions returned by the API", async () => {
+    const { getSuggestions } = await import("../data.js");
+    getSuggestions.mockResolvedValueOnce({
+      sleepAlert: true,
+      activeRestRecommended: true,
+      foodSuggestions: { Fruta: ["Manzana"] }
+    });
+
+    renderWorkspace();
+
+    expect(await screen.findByText("Opciones de fruta")).toBeTruthy();
+    expect(screen.getByText("Manzana")).toBeTruthy();
+    expect(screen.getByText(/considerar descanso activo/i)).toBeTruthy();
+    expect(screen.getByText(/menos de 6 horas de sueño/i)).toBeTruthy();
+  });
+
   it("synchronizes the section hash and keeps an unfinished entry form mounted", async () => {
     renderWorkspace();
     await waitFor(() => expect(window.location.hash).toBe("#dashboard"));

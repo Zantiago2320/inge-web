@@ -12,6 +12,6 @@ export async function authenticate(mode, formData) {
   return user;
 }
 
-export function deleteAccount() {
-  return apiRequest("/api/auth/me", { method: "DELETE" });
+export function deleteAccount(password) {
+  return apiRequest("/api/auth/me", { method: "DELETE", body: { password } });
 }

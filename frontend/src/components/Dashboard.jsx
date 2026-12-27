@@ -1,12 +1,13 @@
 import { addDays } from "../statsUtils.js";
+import { foodGroupStyle } from "../labels.js";
 import { formatDate, formatDays, formatGlasses, formatHours, localDate, summarizeWeek } from "../utils.js";
 import { DailyFeedback, EntrySummary } from "./EntryDetails.jsx";
 import Button from "./ui/Button.jsx";
 import Icon from "./ui/Icon.jsx";
-import { Card, CardTitle, PageHeader, StatTile } from "./ui/Layout.jsx";
+import { Card, CardTitle, IconBadge, PageHeader, StatTile } from "./ui/Layout.jsx";
 import { EmptyState, ResourceView } from "./ui/States.jsx";
 
-export default function Dashboard({ user, entries, onNavigate }) {
+export default function Dashboard({ user, entries, suggestions, onNavigate }) {
   return (
     <div className="space-y-7">
       <PageHeader description="Un registro honesto vale más que uno perfecto." title={`Hola, ${user.name || "qué bueno verte"}.`}>
@@ -16,13 +17,13 @@ export default function Dashboard({ user, entries, onNavigate }) {
         </p>
       </PageHeader>
       <ResourceView label="Cargando tu resumen semanal…" resource={entries}>
-        {entries.data && <Overview entries={entries.data} onNavigate={onNavigate} />}
+        {entries.data && <Overview entries={entries.data} onNavigate={onNavigate} suggestions={suggestions} />}
       </ResourceView>
     </div>
   );
 }
 
-function Overview({ entries, onNavigate }) {
+function Overview({ entries, onNavigate, suggestions }) {
   const summary = summarizeWeek(entries);
   const today = localDate();
   const loggedToday = entries.some((entry) => entry.entryDate === today);
@@ -43,6 +44,7 @@ function Overview({ entries, onNavigate }) {
         <WeekStrip entries={entries} today={today} />
       </div>
       <DailyFeedback entries={entries} />
+      <SuggestionsPanel resource={suggestions} />
       <dl className="grid gap-4 sm:grid-cols-3">
         <StatTile detail="Últimos siete días" icon="calendar" label="Registros esta semana" value={formatDays(summary.count)} />
         <StatTile detail="Según tus registros" icon="moon" label="Sueño promedio" value={summary.count ? formatHours(summary.averageSleep.toFixed(1)) : "—"} />
@@ -62,6 +64,58 @@ function Overview({ entries, onNavigate }) {
         )}
       </Card>
     </>
+  );
+}
+
+function SuggestionsPanel({ resource }) {
+  return (
+    <ResourceView label="Preparando sugerencias para hoy…" resource={resource}>
+      {resource.data && <Suggestions data={resource.data} />}
+    </ResourceView>
+  );
+}
+
+function Suggestions({ data }) {
+  const groups = Object.entries(data.foodSuggestions ?? {})
+    .filter(([, foods]) => Array.isArray(foods) && foods.length > 0);
+  const hasSuggestions = data.sleepAlert || data.activeRestRecommended || groups.length > 0;
+
+  return (
+    <Card>
+      <CardTitle description="Ideas basadas en tus registros recientes." icon="leaf">Sugerencias para hoy</CardTitle>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        {data.sleepAlert && (
+          <p className="rounded-2xl bg-honey-50 p-4 text-sm leading-6 text-honey-700" role="status">
+            Registraste menos de 6 horas de sueño. Si puedes, prioriza descansar; cada persona y cada día son distintos.
+          </p>
+        )}
+        {data.activeRestRecommended && (
+          <p className="rounded-2xl bg-sage-50 p-4 text-sm leading-6 text-forest-800" role="status">
+            Tus sesiones recientes sugieren considerar descanso activo, como caminar suave o estirar si te sienta bien.
+          </p>
+        )}
+        {groups.map(([group, foods]) => {
+          const style = foodGroupStyle(group);
+          return (
+            <section className="min-w-0 rounded-2xl bg-sage-50 p-4" key={group}>
+              <h3 className="flex items-center gap-2 font-semibold text-forest-800">
+                <IconBadge className="size-9" name={style.icon} tone={style.tone} />
+                Opciones de {group.toLowerCase()}
+              </h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {foods.map((food) => <li className="rounded-full bg-white px-3 py-1.5 text-sm text-forest-800" key={food}>{food}</li>)}
+              </ul>
+            </section>
+          );
+        })}
+        {!hasSuggestions && (
+          <p className="text-sm leading-6 text-muted">Por ahora no hay sugerencias nuevas. Puedes seguir registrando tus hábitos a tu ritmo.</p>
+        )}
+      </div>
+      <p className="mt-4 text-xs leading-5 text-muted">
+        Son ideas generales basadas en tus registros; no reemplazan recomendaciones profesionales ni un plan alimentario.
+      </p>
+    </Card>
   );
 }
 

@@ -6,6 +6,7 @@ export const updateEntry = (id, entry) => apiRequest(`/api/entries/${id}`, { met
 export const deleteEntry = (id) => apiRequest(`/api/entries/${id}`, { method: "DELETE" });
 
 export const getSummary = (period) => apiRequest(`/api/summary?period=${period}`);
+export const getSuggestions = () => apiRequest("/api/suggestions");
 
 export const listExercises = () => apiRequest("/api/exercises");
 export const createExercise = (exercise) => apiRequest("/api/exercises", { method: "POST", body: exercise });

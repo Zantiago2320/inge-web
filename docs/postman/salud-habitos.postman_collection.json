@@ -42,6 +42,14 @@
     {
       "key": "exerciseId",
       "value": ""
+    },
+    {
+      "key": "strengthSessionId",
+      "value": ""
+    },
+    {
+      "key": "strengthId",
+      "value": ""
     }
   ],
   "item": [
@@ -664,6 +672,273 @@
             "api",
             "exercises",
             "{{exerciseId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strength - crear sesión de pesas (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('crear sesión de pesas devuelve 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('sesión y ejercicio relacionado tienen id', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.strengthExercises[0].id).to.be.a('number'); });",
+              "pm.collectionVariables.set('strengthSessionId', body.id);",
+              "pm.collectionVariables.set('strengthId', body.strengthExercises[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionDate\": \"{{entryDate}}\",\n  \"activityType\": \"PESAS\",\n  \"activityName\": \"Rutina de prueba\",\n  \"durationMinutes\": null,\n  \"intensity\": \"MEDIA\",\n  \"notes\": \"Sesión padre para probar el CRUD relacionado\",\n  \"strengthExercises\": [\n    { \"exerciseName\": \"Sentadilla\", \"sets\": 3, \"repetitions\": 10, \"weightKg\": 40 }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strength - listar ejercicios de la sesión (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('listar ejercicios de fuerza devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('incluye el ejercicio relacionado', () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{strengthSessionId}}/strength",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{strengthSessionId}}",
+            "strength"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strength - agregar ejercicio a sesión (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('agregar ejercicio devuelve 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('respuesta incluye id del ejercicio', () => pm.expect(body.id).to.be.a('number'));",
+              "pm.collectionVariables.set('strengthId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"exerciseName\": \"Peso muerto\",\n  \"sets\": 4,\n  \"repetitions\": 8,\n  \"weightKg\": 55\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{strengthSessionId}}/strength",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{strengthSessionId}}",
+            "strength"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strength - actualizar ejercicio relacionado (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('actualizar ejercicio devuelve 200', () => pm.response.to.have.status(200));",
+              "pm.test('devuelve los datos actualizados', () => pm.expect(pm.response.json().exerciseName).to.eql('Peso muerto rumano'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"exerciseName\": \"Peso muerto rumano\",\n  \"sets\": 3,\n  \"repetitions\": 10,\n  \"weightKg\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{strengthSessionId}}/strength/{{strengthId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{strengthSessionId}}",
+            "strength",
+            "{{strengthId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strength - eliminar ejercicio relacionado (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('eliminar ejercicio devuelve 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{strengthSessionId}}/strength/{{strengthId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{strengthSessionId}}",
+            "strength",
+            "{{strengthId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strength - limpiar sesión de prueba (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('limpiar sesión de pesas devuelve 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": {
+          "raw": "{{baseUrl}}/api/exercises/{{strengthSessionId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "exercises",
+            "{{strengthSessionId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Security - preflight desde origen no permitido (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('origen CORS no permitido devuelve 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "OPTIONS",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "https://unlisted.example"
+          },
+          {
+            "key": "Access-Control-Request-Method",
+            "value": "GET"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/entries",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "entries"
           ]
         }
       }

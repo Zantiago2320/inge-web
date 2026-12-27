@@ -1,12 +1,12 @@
 # App Web de Salud, Sueño y Hábitos
 
-Aplicación web para registrar sueño, agua, ánimo, alimentos y ejercicio, y ver estadísticas personales. El backend usa Java 25, Spring Boot, MySQL, Spring Security con JWT/BCrypt y validación. Maven Wrapper fija Maven 3.10.2 para todos los integrantes. El frontend usa React, Vite y Tailwind CSS, y se adapta a celular, tableta y computador.
+Aplicación web para registrar sueño, agua, ánimo, alimentos y ejercicio, y ver estadísticas personales. El backend usa Java 25, Spring Boot 3.5.16, MySQL, Spring Security con JWT/BCrypt y validación. Maven Wrapper fija Maven 3.10.2 para todos los integrantes. El frontend usa React, Vite y Tailwind CSS, y se adapta a celular, tableta y computador.
 
 > Esta aplicación es una herramienta de seguimiento de bienestar. No diagnostica, trata ni reemplaza la orientación de un profesional de la salud.
 
 ## Funciones
 
-- **Cuenta:** crear cuenta, iniciar y cerrar sesión, y eliminar la cuenta con sus datos.
+- **Cuenta:** crear cuenta, iniciar y cerrar sesión, y eliminarla confirmando la contraseña actual.
 - **Resumen:** promedios de la semana, últimos siete días y registros recientes.
 - **Mi día:** crear y editar un registro por fecha con sueño, agua, ánimo, nota y alimentos.
 - **Historial:** todos los registros con su detalle.
@@ -25,8 +25,8 @@ Aplicación web para registrar sueño, agua, ánimo, alimentos y ejercicio, y ve
 
 ## Inicio local
 
-1. En MySQL Workbench, abre y ejecuta [`database/initial-schema.sql`](./database/initial-schema.sql). Crea `salud_habitos`, las tablas principales y el catálogo inicial.
-2. Desde `backend`, configura `DB_USERNAME` y `DB_PASSWORD` en el entorno si tus credenciales locales no son `root`/vacía. La conexión predeterminada es `localhost:3306/salud_habitos`.
+1. En MySQL, crea la base de datos `railway` si aún no existe. Después abre y ejecuta [`database/initial-schema.sql`](./database/initial-schema.sql); el script selecciona `railway`, crea las tablas y carga el catálogo inicial.
+2. Desde `backend`, configura `DB_USERNAME` y `DB_PASSWORD` en el entorno si tus credenciales locales no son `root`/vacía. La conexión predeterminada es `localhost:3306/railway`.
 3. En una terminal, inicia la API:
 
    ```powershell
@@ -66,7 +66,7 @@ Desde `frontend`, ejecuta `npm.cmd test` para las pruebas de la interfaz y `npm.
 | GET | `/api/health` | Público | Verificar disponibilidad |
 | POST | `/api/auth/register` | Público | Crear cuenta y recibir JWT |
 | POST | `/api/auth/login` | Público | Iniciar sesión y recibir JWT |
-| DELETE | `/api/auth/me` | JWT | Borrar cuenta y registros asociados |
+| DELETE | `/api/auth/me` | JWT + contraseña actual en JSON (`{"password":"..."}`) | Borrar cuenta y registros asociados |
 | GET | `/api/foods` | JWT | Consultar catálogo |
 | GET | `/api/entries` | JWT | Consultar registros del usuario autenticado |
 | POST | `/api/entries` | JWT | Registrar sueño, agua, ánimo, notas y alimentos |
@@ -77,10 +77,60 @@ Desde `frontend`, ejecuta `npm.cmd test` para las pruebas de la interfaz y `npm.
 | POST | `/api/exercises` | JWT | Registrar una sesión |
 | PUT | `/api/exercises/{id}` | JWT | Editar una sesión propia |
 | DELETE | `/api/exercises/{id}` | JWT | Eliminar una sesión propia |
+| GET | `/api/exercises/{sessionId}/strength` | JWT | Consultar los ejercicios de fuerza de una sesión propia |
+| POST | `/api/exercises/{sessionId}/strength` | JWT | Agregar un ejercicio a una sesión propia de pesas |
+| PUT | `/api/exercises/{sessionId}/strength/{strengthId}` | JWT | Actualizar un ejercicio de fuerza relacionado |
+| DELETE | `/api/exercises/{sessionId}/strength/{strengthId}` | JWT | Eliminar un ejercicio de fuerza relacionado |
 | GET | `/api/summary?period=WEEK` | JWT | Promedios, racha y datos por día; `WEEK` (7 días) o `MONTH` (30 días) |
-| GET | `/api/suggestions` | JWT | Grupos de alimentos faltantes y avisos de descanso; la interfaz todavía no lo usa |
+| GET | `/api/suggestions` | JWT | Ideas de alimentos, aviso de sueño y recomendación de descanso activo; se muestra en el dashboard |
 
 Cada consulta usa el usuario autenticado por JWT; no acepta un ID de usuario enviado por el cliente. Se permite un registro diario por usuario y fecha.
+
+El CRUD relacional de ejercicios se realiza sobre `ExerciseSession` y `StrengthExercise`: la sesión es el padre y los ejercicios de fuerza son recursos anidados. Las operaciones anidadas verifican que la sesión pertenezca al usuario autenticado.
+
+### Respuestas HTTP y errores
+
+- `200`: lectura o actualización exitosa.
+- `201`: creación exitosa.
+- `204`: eliminación exitosa sin cuerpo.
+- `400`: validación o datos incorrectos.
+- `401`: token ausente, vencido o inválido.
+- `403`: acceso denegado, contraseña actual incorrecta al eliminar la cuenta o preflight CORS desde un origen no permitido.
+- `404`: recurso inexistente o que no pertenece al usuario; se evita revelar recursos ajenos.
+- `500`: error inesperado; se registra en el servidor y se responde con Problem Details sin filtrar detalles internos.
+
+La API habilita respuestas Problem Details para errores HTTP; `ApiExceptionHandler` normaliza errores inesperados.
+
+## Arquitectura y modelo de datos
+
+### Arquitectura de despliegue
+
+```mermaid
+flowchart LR
+    subgraph R["Railway"]
+        FE["Front_Salud<br/>Frontend React/Vite"]
+        API["API Spring Boot<br/>Java 25"]
+        DB[("MySQL")]
+    end
+    U["Persona usuaria<br/>Navegador"] -->|"HTTPS"| FE
+    FE -->|"HTTPS · JSON · JWT<br/>VITE_API_URL"| API
+    API -->|"JDBC<br/>DB_URL y credenciales"| DB
+```
+
+### Relaciones principales (MER)
+
+```mermaid
+erDiagram
+    USERS ||--|| USER_PROFILES : tiene
+    USERS ||--o{ DAILY_ENTRIES : registra
+    DAILY_ENTRIES ||--o{ DAILY_ENTRY_FOODS : incluye
+    FOOD_OPTIONS ||--o{ DAILY_ENTRY_FOODS : seleccionada
+    USERS ||--o{ EXERCISE_SESSIONS : realiza
+    EXERCISE_SESSIONS ||--o{ STRENGTH_EXERCISES : contiene
+```
+
+La arquitectura detallada, diagramas C4, componentes, definición del problema, requisitos y justificación del stack están en [`docs/ARQUITECTURA_Y_CLOUD.md`](./docs/ARQUITECTURA_Y_CLOUD.md).
+La guía cronometrada para presentar el video entre cuatro integrantes está en [`docs/GUIA_VIDEO_SUSTENTACION.md`](./docs/GUIA_VIDEO_SUSTENTACION.md).
 
 ## Perfiles y configuración
 
@@ -89,7 +139,26 @@ Cada consulta usa el usuario autenticado por JWT; no acepta un ID de usuario env
 - `application-deploy.properties`: requiere variables de entorno y usa `ddl-auto=validate`.
 - `backend/.env.example`: lista de variables a configurar. Spring Boot no carga automáticamente archivos `.env`; exporta sus valores al entorno antes de iniciar.
 
-Para despliegue, configura `SPRING_PROFILES_ACTIVE=deploy`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` y `APP_CORS_ALLOWED_ORIGINS`. `JWT_SECRET` debe ser aleatorio, privado y de al menos 32 bytes; no lo escribas en archivos versionados. Termina TLS/HTTPS en el proxy o plataforma de despliegue y usa una URL MySQL segura.
+### Variables para Railway
+
+Configura estas variables en el servicio backend de Railway. Usa como directorio raíz del servicio `backend`, donde se encuentra el `Dockerfile`. Si el servicio de base de datos tiene otro nombre, reemplaza `MySQL` en las referencias `${{MySQL.VARIABLE}}` por el nombre correspondiente.
+
+| Variable | Valor |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `deploy` |
+| `PORT` | Railway la proporciona automáticamente; no fijar un puerto manual. |
+| `DB_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?serverTimezone=UTC` |
+| `DB_USERNAME` | `${{MySQL.MYSQLUSER}}` |
+| `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+| `JWT_SECRET` | Secreto privado aleatorio de al menos 32 bytes. No lo agregues al repositorio. |
+| `APP_CORS_ALLOWED_ORIGINS` | Origen público de `Front_Salud`, por ejemplo `https://<dominio-publico-frontend>`, sin ruta ni barra final. |
+| `JWT_EXPIRATION_MINUTES` | Opcional; por defecto `720`. |
+
+El perfil `deploy` usa `ddl-auto=validate`: crea/prepara primero la base `railway` e inicializa sus tablas con `database/initial-schema.sql`. El backend escucha en el `PORT` de Railway. En el servicio frontend `Front_Salud`, configura `VITE_API_URL=https://<dominio-publico-api>` antes del build; Vite incorpora esa URL durante la compilación y elimina las barras finales al construir las peticiones. `frontend/.env.example` contiene la URL local.
+
+Para desarrollo local, crea `frontend/.env.local` si necesitas cambiar `VITE_API_URL`. En el backend define `JWT_SECRET` y, si aplica, `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` antes de ejecutar Spring Boot. No guardes secretos reales en `.env.example`, README ni otros archivos versionados.
+
+El equipo confirmó que Railway y Free Tier ya fueron probados. La captura [`docs/despliegue.png`](./docs/despliegue.png) muestra en línea los servicios MySQL, backend y `Front_Salud`. `firebase.json` conserva una configuración alternativa para Firebase Hosting; no representa por sí sola el despliegue activo. Registra las URL públicas finales y el video de sustentación en la plataforma o documento externo de entrega ACA.
 
 ## Estructura
 
@@ -121,16 +190,13 @@ frontend/
   src/components/   # Pantallas y piezas reutilizables (ui/)
 ```
 
-Los archivos de la versión anterior del frontend, sin React, siguen en el repositorio pero la aplicación no los usa: `config.js`, `assets/styles.css` y, en `src`, `api.js`, `auth.js`, `charts.js`, `dates.js`, `entries.js`, `exercises.js`, `main.js`, `profile.js` y `stats.js`.
+Los archivos de la versión anterior del frontend, sin React, siguen en el repositorio pero la aplicación no los usa: `config.js`, `assets/styles.css` y, en `src`, `api.js`, `auth.js`, `entries.js`, `exercises.js`, `main.js`, `profile.js` y `stats.js`.
 
-Para responsabilidades, modelo y contratos por capa, consulta [`docs/architecture.md`](./docs/architecture.md). El documento técnico completo —incluidas variables, endpoints, modelo de datos e historias de usuario— está en [`docs/documentacion-tecnica.md`](./docs/documentacion-tecnica.md).
+Consulta [`docs/ARQUITECTURA_Y_CLOUD.md`](./docs/ARQUITECTURA_Y_CLOUD.md) para problema, requerimientos, diagramas C4/MER, stack y despliegue cloud; [`docs/MATRIZ_QA.md`](./docs/MATRIZ_QA.md) para las pruebas; y [`docs/GUIA_VIDEO_SUSTENTACION.md`](./docs/GUIA_VIDEO_SUSTENTACION.md) para organizar la sustentación en video.
 
 ## Siguientes fases sugeridas
 
-1. Mostrar en la interfaz las sugerencias de alimentos y de descanso que ya calcula la API.
-2. Permitir eliminar registros diarios; hoy la API solo permite crearlos y editarlos.
-3. Añadir pruebas de controladores/API y de integración con MySQL.
-4. Pedir la contraseña de nuevo antes de eliminar la cuenta.
-5. Integrar opcionalmente chat con IA detrás de un módulo aislado; el flujo esencial no dependerá de él.
+1. Añadir pruebas de integración con MySQL además de las pruebas unitarias y de controlador existentes.
+2. Integrar opcionalmente chat con IA detrás de un módulo aislado; el flujo esencial no dependerá de él.
 
-La eliminación de cuenta está implementada; requiere confirmación en la interfaz y borra en cascada los datos relacionales asociados en MySQL.
+El dashboard presenta sugerencias de alimentos y descanso calculadas por la API. Para eliminar la cuenta, la interfaz solicita la contraseña actual y el backend la verifica antes de borrar en cascada los datos asociados.

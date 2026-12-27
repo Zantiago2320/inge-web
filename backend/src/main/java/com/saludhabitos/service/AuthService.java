@@ -40,8 +40,13 @@ public class AuthService {
     }
 
     @Transactional
-    public void deleteAccount(String email) {
-        users.findByEmail(email).ifPresent(users::delete);
+    public void deleteAccount(String email, String password) {
+        UserAccount user = users.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La contraseña actual no es correcta.");
+        }
+        users.delete(user);
     }
 
     private AuthResult result(UserAccount user) {

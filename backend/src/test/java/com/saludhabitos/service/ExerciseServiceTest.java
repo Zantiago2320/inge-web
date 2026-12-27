@@ -22,6 +22,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.saludhabitos.domain.ExerciseSession;
+import com.saludhabitos.domain.StrengthExercise;
 import com.saludhabitos.domain.UserAccount;
 import com.saludhabitos.repository.ExerciseSessionRepository;
 import com.saludhabitos.repository.UserAccountRepository;
@@ -121,5 +122,46 @@ class ExerciseServiceTest {
         when(sessions.findByIdAndUserId(9L, 1L)).thenReturn(Optional.empty());
         var ex = assertThrows(ResponseStatusException.class, () -> service.delete("p@example.com", 9L));
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void strengthExerciseCanBeCreatedListedUpdatedAndDeletedWithinOwnedSession() {
+        UserAccount u = user();
+        ExerciseSession session = new ExerciseSession(u, date, "PESAS", "Pierna", null, "ALTA", null);
+        ReflectionTestUtils.setField(session, "id", 7L);
+        when(sessions.findByIdAndUserId(7L, 1L)).thenReturn(Optional.of(session));
+        when(sessions.save(any(ExerciseSession.class))).thenAnswer(i -> i.getArgument(0));
+
+        StrengthExercise created = service.createStrength("p@example.com", 7L,
+                new StrengthInput("Sentadilla", 4, 8, new BigDecimal("60")));
+        ReflectionTestUtils.setField(created, "id", 11L);
+        assertEquals(List.of(created), service.listStrength("p@example.com", 7L));
+
+        StrengthExercise updated = service.updateStrength("p@example.com", 7L, 11L,
+                new StrengthInput("Prensa", 3, 12, new BigDecimal("80")));
+        assertEquals("Prensa", updated.getExerciseName());
+        assertEquals(3, updated.getSets());
+
+        service.deleteStrength("p@example.com", 7L, 11L);
+        assertEquals(List.of(), session.getStrengthExercises());
+    }
+
+    @Test
+    void strengthExerciseCannotBeAccessedThroughAnotherUsersSession() {
+        user();
+        when(sessions.findByIdAndUserId(7L, 1L)).thenReturn(Optional.empty());
+
+        var ex = assertThrows(ResponseStatusException.class, () -> service.listStrength("p@example.com", 7L));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+    }
+
+    @Test
+    void strengthExerciseValidationReturnsBadRequest() {
+        var ex = assertThrows(ResponseStatusException.class, () -> service.createStrength("p@example.com", 7L,
+                new StrengthInput("Sentadilla", 0, 8, new BigDecimal("60"))));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        verify(sessions, never()).save(any());
     }
 }

@@ -8,12 +8,13 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "strength_exercises")
+@Table(name = "strength_exercises", indexes = @Index(name = "idx_strength_exercises_session_id", columnList = "session_id"))
 public class StrengthExercise {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,6 +41,13 @@ public class StrengthExercise {
     public StrengthExercise(ExerciseSession session, String exerciseName, Integer sets, Integer repetitions,
                             BigDecimal weightKg) {
         this.session = session;
+        this.exerciseName = exerciseName;
+        this.sets = sets;
+        this.repetitions = repetitions;
+        this.weightKg = weightKg;
+    }
+
+    public void update(String exerciseName, Integer sets, Integer repetitions, BigDecimal weightKg) {
         this.exerciseName = exerciseName;
         this.sets = sets;
         this.repetitions = repetitions;

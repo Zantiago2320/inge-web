@@ -5,6 +5,7 @@ import {
   deleteEntry,
   deleteExercise,
   getProfile,
+  getSuggestions,
   listEntries,
   listExercises,
   listFoods,
@@ -37,6 +38,7 @@ export default function Workspace({ user, onSignOut }) {
   const exercises = useResource(listExercises);
   const foods = useResource(listFoods);
   const profile = useResource(getProfile);
+  const suggestions = useResource(getSuggestions);
 
   useEffect(() => {
     function syncPage() {
@@ -64,23 +66,23 @@ export default function Workspace({ user, onSignOut }) {
   async function saveEntry(payload, id) {
     if (id) await updateEntry(id, payload);
     else await createEntry(payload);
-    await entries.reload();
+    await Promise.all([entries.reload(), suggestions.reload()]);
   }
 
   async function removeEntry(entry) {
     await deleteEntry(entry.id);
-    await entries.reload();
+    await Promise.all([entries.reload(), suggestions.reload()]);
   }
 
   async function saveExercise(payload, id) {
     if (id) await updateExercise(id, payload);
     else await createExercise(payload);
-    await exercises.reload();
+    await Promise.all([exercises.reload(), suggestions.reload()]);
   }
 
   async function removeExercise(session) {
     await deleteExercise(session.id);
-    await exercises.reload();
+    await Promise.all([exercises.reload(), suggestions.reload()]);
   }
 
   async function saveProfile(payload) {
@@ -89,7 +91,7 @@ export default function Workspace({ user, onSignOut }) {
 
   return (
     <AppShell activePage={activePage} onNavigate={setActivePage} onSignOut={onSignOut} user={user}>
-      {activePage === "dashboard" && <Dashboard entries={entries} onNavigate={setActivePage} user={user} />}
+      {activePage === "dashboard" && <Dashboard entries={entries} onNavigate={setActivePage} suggestions={suggestions} user={user} />}
       {activePage === "history" && <History entries={entries} onNavigate={setActivePage} />}
       {activePage === "stats" && <Stats entries={entries} />}
       {activePage === "foods" && <Foods foods={foods} />}
